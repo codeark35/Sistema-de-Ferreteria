@@ -1,0 +1,585 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Enum para estados generales
+enum Status {
+  ACTIVE
+  INACTIVE
+  SUSPENDED
+}
+
+// Enum para tipos de cliente
+enum CustomerType {
+  INDIVIDUAL     // Particular
+  BUSINESS       // Empresa
+  CONTRACTOR     // Contratista
+}
+
+// Enum para tipos de comprobante
+enum InvoiceType {
+  FACTURA_A
+  FACTURA_B
+  FACTURA_C
+  NOTA_CREDITO
+  NOTA_DEBITO
+  PRESUPUESTO
+  REMITO
+}
+
+// Enum para métodos de pago
+enum PaymentMethod {
+  CASH           // Efectivo
+  CARD           // Tarjeta
+  TRANSFER       // Transferencia
+  CREDIT         // Crédito
+  CHECK          // Cheque
+}
+
+// Enum para tipos de producto
+enum ProductType {
+  UNIT           // Por unidad
+  WEIGHT         // Por peso
+  LENGTH         // Por longitud/metro
+  AREA           // Por área/m²
+  VOLUME         // Por volumen/m³
+  KIT            // Kit/Combo
+}
+
+// Enum para tipos de movimiento de stock
+enum StockMovementType {
+  PURCHASE       // Compra
+  SALE           // Venta
+  ADJUSTMENT     // Ajuste
+  TRANSFER       // Transferencia
+  RETURN         // Devolución
+  DAMAGED        // Dañado
+}
+
+// Entidades organizacionales (multi-tenant)
+model Entity {
+  id          String   @id @default(uuid())
+  name        String   @unique // Nombre de la entidad/empresa
+  businessName String? // Razón social
+  taxId       String?  @unique // CUIT/RIF
+  email       String?
+  phone       String?
+  address     String?
+  city        String?
+  postalCode  String?
+  website     String?
+  logo        String?  // URL del logo
+  status      Status   @default(ACTIVE)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relaciones
+  users         User[]
+  categories    Category[]
+  suppliers     Supplier[]
+  brands        Brand[]
+  locations     Location[]
+  products      Product[]
+  customers     Customer[]
+  sales         Sale[]
+  purchases     Purchase[]
+  promotions    Promotion[]
+  
+  @@map("entities")
+}
+
+// Usuarios del sistema
+model User {
+  id        String   @id @default(uuid())
+  email     String   @unique
+  username  String   @unique
+  password  String
+  firstName String
+  lastName  String
+  phone     String?
+  position  String?
+  role      String   @default("employee")
+  status    Status   @default(ACTIVE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relación con entidad
+  entityId  String
+  entity    Entity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // Relaciones
+  sales     Sale[]
+  purchases Purchase[]
+
+  @@map("users")
+}
+
+// Categorías de productos
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  description String?
+  parentId    String?
+  status      Status    @default(ACTIVE)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  // Relación con entidad
+  entityId    String
+  entity      Entity    @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // Relaciones
+  parent     Category?  @relation("CategoryParent", fields: [parentId], references: [id])
+  children   Category[] @relation("CategoryParent")
+  products   Product[]
+
+  @@map("categories")
+}
+
+// Proveedores
+model Supplier {
+  id            String    @id @default(uuid())
+  name          String
+  businessName  String?
+  taxId         String?   @unique // CUIT/CUIL
+  email         String?
+  phone         String?
+  address       String?
+  city          String?
+  postalCode    String?
+  contactPerson String?
+  paymentTerms  Int?      // Días de pago
+  status        Status    @default(ACTIVE)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  // Relación con entidad
+  entityId      String
+  entity        Entity    @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // Relaciones
+  products        SupplierProduct[]
+  purchases       Purchase[]
+  accountsPayable AccountPayable[]
+
+  @@map("suppliers")
+}
+
+// Marcas
+model Brand {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  status    Status   @default(ACTIVE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relación con entidad
+  entityId  String
+  entity    Entity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // Relaciones
+  products Product[]
+
+  @@map("brands")
+}
+
+// Ubicaciones en almacén
+model Location {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  warehouse   String   @default("PRINCIPAL")
+  aisle       String?
+  shelf       String?
+  level       String?
+  status      Status   @default(ACTIVE)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relación con entidad
+  entityId    String
+  entity      Entity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // Relaciones
+  products Product[]
+
+  @@map("locations")
+}
+
+// Productos
+model Product {
+  id               String      @id @default(uuid())
+  sku              String      @unique
+  barcode          String?     @unique
+  name             String
+  description      String?
+  manufacturerCode String?     // Código del fabricante
+  type             ProductType @default(UNIT)
+  unit             String      @default("UN") // Unidad de medida
+  
+  // Precios
+  costPrice        Decimal     @default(0) @db.Decimal(10,2)
+  retailPrice      Decimal     @default(0) @db.Decimal(10,2)
+  wholesalePrice   Decimal     @default(0) @db.Decimal(10,2)
+  
+  // Stock
+  currentStock     Decimal     @default(0) @db.Decimal(10,3)
+  minStock         Decimal     @default(0) @db.Decimal(10,3)
+  maxStock         Decimal?    @db.Decimal(10,3)
+  
+  // Configuración
+  isActive         Boolean     @default(true)
+  isTaxable        Boolean     @default(true)
+  taxRate          Decimal     @default(21) @db.Decimal(5,2)
+  
+  // Metadatos
+  weight           Decimal?    @db.Decimal(8,3)
+  length           Decimal?    @db.Decimal(8,3)
+  width            Decimal?    @db.Decimal(8,3)
+  height           Decimal?    @db.Decimal(8,3)
+  
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  // Relación con entidad
+  entityId         String
+  entity           Entity      @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // Relaciones
+  categoryId       String
+  brandId          String?
+  locationId       String?
+  
+  category         Category    @relation(fields: [categoryId], references: [id])
+  brand            Brand?      @relation(fields: [brandId], references: [id])
+  location         Location?   @relation(fields: [locationId], references: [id])
+  
+  suppliers        SupplierProduct[]
+  stockMovements   StockMovement[]
+  saleItems        SaleItem[]
+  purchaseItems    PurchaseItem[]
+  kitItems         KitItem[]    @relation("KitProduct")
+  kitComponents    KitItem[]    @relation("ComponentProduct")
+  promotionItems   PromotionItem[]
+
+  @@map("products")
+}
+
+// Relación Proveedor-Producto
+model SupplierProduct {
+  id             String   @id @default(uuid())
+  supplierId     String
+  productId      String
+  supplierSku    String?  // SKU del proveedor
+  supplierPrice  Decimal? @db.Decimal(10,2)
+  leadTime       Int?     // Tiempo de entrega en días
+  minimumOrder   Decimal? @db.Decimal(10,3)
+  isPreferred    Boolean  @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  // Relaciones
+  supplier       Supplier @relation(fields: [supplierId], references: [id])
+  product        Product  @relation(fields: [productId], references: [id])
+
+  @@unique([supplierId, productId])
+  @@map("supplier_products")
+}
+
+// Kits o combos de productos
+model KitItem {
+  id          String  @id @default(uuid())
+  kitId       String  // Producto padre (kit)
+  componentId String  // Producto componente
+  quantity    Decimal @db.Decimal(10,3)
+  createdAt   DateTime @default(now())
+
+  // Relaciones
+  kit         Product @relation("KitProduct", fields: [kitId], references: [id])
+  component   Product @relation("ComponentProduct", fields: [componentId], references: [id])
+
+  @@unique([kitId, componentId])
+  @@map("kit_items")
+}
+
+// Movimientos de stock
+model StockMovement {
+  id          String            @id @default(uuid())
+  productId   String
+  type        StockMovementType
+  quantity    Decimal           @db.Decimal(10,3)
+  reference   String?           // Referencia del documento (factura, orden, etc.)
+  description String?
+  userId      String?
+  createdAt   DateTime          @default(now())
+
+  // Relaciones
+  product     Product           @relation(fields: [productId], references: [id])
+
+  @@map("stock_movements")
+}
+
+// Clientes
+model Customer {
+  id               String       @id @default(uuid())
+  code             String       @unique
+  type             CustomerType @default(INDIVIDUAL)
+  firstName        String?
+  lastName         String?
+  businessName     String?
+  taxId            String?      @unique // CUIT/CUIL/DNI
+  email            String?
+  phone            String?
+  mobile           String?
+  address          String?
+  city             String?
+  postalCode       String?
+  birthDate        DateTime?
+  
+  // Configuración comercial
+  creditLimit      Decimal?     @db.Decimal(10,2)
+  paymentTerms     Int?         // Días de pago
+  priceList        String       @default("RETAIL") // RETAIL, WHOLESALE
+  discount         Decimal?     @db.Decimal(5,2)
+  
+  // Estado
+  status           Status       @default(ACTIVE)
+  isBlacklisted    Boolean      @default(false)
+  
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  // Relación con entidad
+  entityId         String
+  entity           Entity       @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // Relaciones
+  sales            Sale[]
+  accountsReceivable AccountReceivable[]
+
+  @@map("customers")
+}
+
+// Ventas
+model Sale {
+  id              String      @id @default(uuid())
+  number          String      @unique // Número de factura
+  type            InvoiceType @default(FACTURA_B)
+  customerId      String?
+  userId          String
+  
+  // Totales
+  subtotal        Decimal     @db.Decimal(10,2)
+  discountAmount  Decimal     @default(0) @db.Decimal(10,2)
+  taxAmount       Decimal     @default(0) @db.Decimal(10,2)
+  total           Decimal     @db.Decimal(10,2)
+  
+  // Pago
+  paymentMethod   PaymentMethod
+  paidAmount      Decimal     @default(0) @db.Decimal(10,2)
+  changeAmount    Decimal     @default(0) @db.Decimal(10,2)
+  
+  // Estado
+  status          String      @default("COMPLETED") // PENDING, COMPLETED, CANCELLED
+  notes           String?
+  
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  // Relación con entidad
+  entityId        String
+  entity          Entity      @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // Relaciones
+  customer        Customer?   @relation(fields: [customerId], references: [id])
+  user            User        @relation(fields: [userId], references: [id])
+  items           SaleItem[]
+  payments        Payment[]
+
+  @@map("sales")
+}
+
+// Items de venta
+model SaleItem {
+  id          String  @id @default(uuid())
+  saleId      String
+  productId   String
+  quantity    Decimal @db.Decimal(10,3)
+  unitPrice   Decimal @db.Decimal(10,2)
+  discount    Decimal @default(0) @db.Decimal(5,2)
+  taxRate     Decimal @default(21) @db.Decimal(5,2)
+  subtotal    Decimal @db.Decimal(10,2)
+  createdAt   DateTime @default(now())
+
+  // Relaciones
+  sale        Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product     Product @relation(fields: [productId], references: [id])
+
+  @@map("sale_items")
+}
+
+// Compras
+model Purchase {
+  id            String   @id @default(uuid())
+  number        String   @unique
+  supplierId    String
+  userId        String
+  
+  // Totales
+  subtotal      Decimal  @db.Decimal(10,2)
+  taxAmount     Decimal  @default(0) @db.Decimal(10,2)
+  total         Decimal  @db.Decimal(10,2)
+  
+  // Estado
+  status        String   @default("PENDING") // PENDING, RECEIVED, CANCELLED
+  orderDate     DateTime @default(now())
+  expectedDate  DateTime?
+  receivedDate  DateTime?
+  notes         String?
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relación con entidad
+  entityId      String
+  entity        Entity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // Relaciones
+  supplier      Supplier       @relation(fields: [supplierId], references: [id])
+  user          User           @relation(fields: [userId], references: [id])
+  items         PurchaseItem[]
+
+  @@map("purchases")
+}
+
+// Items de compra
+model PurchaseItem {
+  id            String   @id @default(uuid())
+  purchaseId    String
+  productId     String
+  quantity      Decimal  @db.Decimal(10,3)
+  unitCost      Decimal  @db.Decimal(10,2)
+  subtotal      Decimal  @db.Decimal(10,2)
+  receivedQty   Decimal  @default(0) @db.Decimal(10,3)
+  createdAt     DateTime @default(now())
+
+  // Relaciones
+  purchase      Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  product       Product  @relation(fields: [productId], references: [id])
+
+  @@map("purchase_items")
+}
+
+// Pagos
+model Payment {
+  id            String        @id @default(uuid())
+  saleId        String?
+  amount        Decimal       @db.Decimal(10,2)
+  method        PaymentMethod
+  reference     String?       // Número de tarjeta, transferencia, etc.
+  status        String        @default("COMPLETED")
+  createdAt     DateTime      @default(now())
+
+  // Relaciones
+  sale          Sale?         @relation(fields: [saleId], references: [id])
+
+  @@map("payments")
+}
+
+// Cuentas por cobrar
+model AccountReceivable {
+  id            String   @id @default(uuid())
+  customerId    String
+  amount        Decimal  @db.Decimal(10,2)
+  paidAmount    Decimal  @default(0) @db.Decimal(10,2)
+  balance       Decimal  @db.Decimal(10,2)
+  dueDate       DateTime
+  status        String   @default("PENDING") // PENDING, PAID, OVERDUE
+  reference     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relaciones
+  customer      Customer @relation(fields: [customerId], references: [id])
+
+  @@map("accounts_receivable")
+}
+
+// Cuentas por pagar
+model AccountPayable {
+  id            String   @id @default(uuid())
+  supplierId    String
+  amount        Decimal  @db.Decimal(10,2)
+  paidAmount    Decimal  @default(0) @db.Decimal(10,2)
+  balance       Decimal  @db.Decimal(10,2)
+  dueDate       DateTime
+  status        String   @default("PENDING") // PENDING, PAID, OVERDUE
+  reference     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relaciones
+  supplier      Supplier @relation(fields: [supplierId], references: [id])
+
+  @@map("accounts_payable")
+}
+
+// Promociones y ofertas
+model Promotion {
+  id            String   @id @default(uuid())
+  name          String
+  description   String?
+  type          String   // DISCOUNT, SPECIAL_PRICE, BUY_X_GET_Y
+  discountType  String?  // PERCENTAGE, FIXED_AMOUNT
+  discountValue Decimal? @db.Decimal(10,2)
+  startDate     DateTime
+  endDate       DateTime
+  isActive      Boolean  @default(true)
+  minQuantity   Decimal? @db.Decimal(10,3)
+  maxQuantity   Decimal? @db.Decimal(10,3)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  // Relación con entidad
+  entityId      String
+  entity        Entity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
+
+  // Relaciones
+  items         PromotionItem[]
+
+  @@map("promotions")
+}
+
+// Items de promoción
+model PromotionItem {
+  id          String    @id @default(uuid())
+  promotionId String
+  productId   String
+  createdAt   DateTime  @default(now())
+
+  // Relaciones
+  promotion   Promotion @relation(fields: [promotionId], references: [id], onDelete: Cascade)
+  product     Product   @relation(fields: [productId], references: [id])
+
+  @@unique([promotionId, productId])
+  @@map("promotion_items")
+}
+
+// Configuración del sistema
+model SystemConfig {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  value       String
+  description String?
+  updatedAt   DateTime @updatedAt
+
+  @@map("system_config")
+}

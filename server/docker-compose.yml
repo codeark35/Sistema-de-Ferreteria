@@ -1,0 +1,45 @@
+services:
+  # Base de datos PostgreSQL
+  postgres:
+    image: postgres:15-alpine
+    container_name: ferreteria_db
+    environment:
+      POSTGRES_DB: ferreteria_db
+      POSTGRES_USER: ferreteria_user
+      POSTGRES_PASSWORD: ferreteria_password
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - ferreteria_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ferreteria_user -d ferreteria_db"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+
+  # Aplicación Backend
+  backend:
+    build: .
+    container_name: ferreteria_backend
+    environment:
+      DATABASE_URL: "postgresql://ferreteria_user:ferreteria_password@postgres:5432/ferreteria_db"
+      JWT_SECRET: "#FAp3H!!$q@rk6hQ%EW&dZzTudYurkCJUKUqV5Vawksm4"
+      JWT_EXPIRES_IN: "7d"
+      PORT: 3000
+    ports:
+      - "8080:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - ferreteria_network
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+
+networks:
+  ferreteria_network:
+    driver: bridge
