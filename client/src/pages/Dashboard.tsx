@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Row, Col, Card, Table, Badge, Spinner, Alert } from 'react-bootstrap';
+import { Row, Col, Card, Table, Badge, Spinner, Alert, Button } from 'react-bootstrap';
 import { 
   Package, 
   DollarSign, 
@@ -15,6 +15,11 @@ import {
 import apiService from '../services/api';
 import { format } from 'date-fns';
 import { formatPrice } from '../utils/currency';
+import MembershipPromotion from '../components/MembershipPromotion';
+import useMembershipStatus from '../hooks/useMembershipStatus';
+import LimitsWidget from '../components/LimitsWidget';
+import MembershipAnalytics from '../components/MembershipAnalytics';
+import ConversionReports from '../components/ConversionReports';
 
 interface DashboardStats {
   totalProducts: number;
@@ -51,6 +56,7 @@ const Dashboard: React.FC = () => {
   const [recentSales, setRecentSales] = useState<RecentSale[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const membershipStatus = useMembershipStatus();
 
   useEffect(() => {
     loadDashboardData();
@@ -167,6 +173,17 @@ const Dashboard: React.FC = () => {
           </Col>
         </Row>
       </div>
+
+      {/* Promoción de Membresías */}
+      {membershipStatus.shouldShowPromotion && (
+        <MembershipPromotion
+          currentMembership={membershipStatus.currentMembership || undefined}
+          onUpgrade={(planId) => {
+            console.log('Upgrading to plan:', planId);
+            // Aquí se implementaría la lógica de upgrade
+          }}
+        />
+      )}
 
       {/* Tarjetas de estadísticas principales */}
       <Row className="mb-5">
@@ -339,6 +356,47 @@ const Dashboard: React.FC = () => {
               </div>
             </Card.Body>
           </Card>
+        </Col>
+      </Row>
+
+      {/* Widget de Límites de Membresía */}
+      <Row className="mb-4">
+        <Col lg={8}>
+          <LimitsWidget />
+        </Col>
+        <Col lg={4}>
+          <Card className="border-0 shadow-sm h-100">
+            <Card.Body className="d-flex flex-column justify-content-center text-center">
+              <div className="text-muted mb-2">
+                <i className="fas fa-crown fa-2x"></i>
+              </div>
+              <h6 className="fw-bold">¿Necesitas más capacidad?</h6>
+              <p className="small text-muted mb-3">
+                Desbloquea todo el potencial con un plan superior
+              </p>
+              <Button 
+                variant="outline-primary" 
+                size="sm"
+                onClick={() => window.location.href = '/membership/upgrade'}
+              >
+                Ver Planes
+              </Button>
+            </Card.Body>
+          </Card>
+        </Col>
+      </Row>
+
+      {/* Analíticas de Membresía */}
+      <Row className="mb-4">
+        <Col lg={12}>
+          <MembershipAnalytics />
+        </Col>
+      </Row>
+
+      {/* Reportes de Conversión */}
+      <Row className="mb-4">
+        <Col lg={12}>
+          <ConversionReports />
         </Col>
       </Row>
 

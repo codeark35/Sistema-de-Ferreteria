@@ -22,7 +22,7 @@ import type {
   UpdateEntityDto
 } from '../types/api';
 
-const API_BASE_URL = 'http://127.0.0.1:8080';
+const API_BASE_URL = import.meta.env.DEV ? '/api' : 'http://127.0.0.1:3080';
 
 // Interfaces para respuestas de API
 interface ProductCreateDTO {
@@ -159,7 +159,7 @@ class ApiService {
 
   // Método genérico para realizar peticiones
   private async request<T>(
-    method: 'get' | 'post' | 'put' | 'delete',
+    method: 'get' | 'post' | 'put' | 'patch' | 'delete',
     url: string,
     data?: Record<string, unknown>
   ): Promise<T> {
@@ -186,6 +186,17 @@ class ApiService {
     return this.request<{ access_token: string; user: User }>('post', '/auth/login', { email, password });
   }
 
+  async register(userData: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+    phone?: string;
+    businessName?: string;
+  }): Promise<{ access_token: string; user: User }> {
+    return this.request<{ access_token: string; user: User }>('post', '/auth/register', userData);
+  }
+
   async getProfile(): Promise<User> {
     return this.request<User>('get', '/auth/profile');
   }
@@ -210,7 +221,7 @@ class ApiService {
   }
 
   async updateProduct(id: string, data: Partial<ProductCreateDTO>): Promise<Product> {
-    return this.request<Product>('put', `/products/${id}`, data as Record<string, unknown>);
+    return this.request<Product>('patch', `/products/${id}`, data as Record<string, unknown>);
   }
 
   async deleteProduct(id: string): Promise<void> {

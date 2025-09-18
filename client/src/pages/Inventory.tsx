@@ -181,7 +181,7 @@ const Inventory: React.FC = () => {
               </div>
               <div className="flex-grow-1">
                 <div className="stat-label">Stock Bajo</div>
-                <div className="stat-value">{products.filter(p => p.currentStock <= p.minStock).length}</div>
+                <div className="stat-value">{products.filter(p => Number(p.currentStock) < Number(p.minStock)).length}</div>
                 <div className="stat-change text-warning">
                   <AlertTriangle size={14} className="me-1" />
                   Requiere atención
@@ -348,7 +348,7 @@ const Inventory: React.FC = () => {
                             </td>
                             <td>
                               <div className="stock-info">
-                                <span className={`stock-value ${product.currentStock <= product.minStock ? 'text-danger' : 'text-success'}`}>
+                                <span className={`stock-value ${Number(product.currentStock) < Number(product.minStock) ? 'text-danger' : 'text-success'}`}>
                                   {product.currentStock}
                                 </span>
                                 <small className="text-muted d-block">Min: {product.minStock}</small>
@@ -362,12 +362,12 @@ const Inventory: React.FC = () => {
                             </td>
                             <td>
                               <Badge 
-                                bg={product.currentStock <= product.minStock ? 'warning' : 
-                                    product.currentStock === 0 ? 'danger' : 'success'}
+                                bg={Number(product.currentStock) < Number(product.minStock) ? 'warning' : 
+                                    Number(product.currentStock) === 0 ? 'danger' : 'success'}
                                 className="status-badge"
                               >
-                                {product.currentStock === 0 ? 'Sin Stock' :
-                                 product.currentStock <= product.minStock ? 'Stock Bajo' : 'En Stock'}
+                                {Number(product.currentStock) === 0 ? 'Sin Stock' :
+                                 Number(product.currentStock) < Number(product.minStock) ? 'Stock Bajo' : 'En Stock'}
                               </Badge>
                             </td>
                             <td>
@@ -414,12 +414,12 @@ const Inventory: React.FC = () => {
                                 {product.category?.name || 'Sin categoría'}
                               </Badge>
                               <Badge 
-                                bg={product.currentStock <= product.minStock ? 'warning' : 
-                                    product.currentStock === 0 ? 'danger' : 'success'}
+                                bg={Number(product.currentStock) < Number(product.minStock) ? 'warning' : 
+                                    Number(product.currentStock) === 0 ? 'danger' : 'success'}
                                 className="status-badge"
                               >
-                                {product.currentStock === 0 ? 'Sin Stock' :
-                                 product.currentStock <= product.minStock ? 'Stock Bajo' : 'En Stock'}
+                                {Number(product.currentStock) === 0 ? 'Sin Stock' :
+                                 Number(product.currentStock) < Number(product.minStock) ? 'Stock Bajo' : 'En Stock'}
                               </Badge>
                             </div>
                             
@@ -438,7 +438,7 @@ const Inventory: React.FC = () => {
                               </div>
                               <div className="detail-row">
                                 <span className="detail-label">Stock:</span>
-                                <span className={`stock-value ${product.currentStock <= product.minStock ? 'text-danger' : 'text-success'}`}>
+                                <span className={`stock-value ${Number(product.currentStock) < Number(product.minStock) ? 'text-danger' : 'text-success'}`}>
                                   {product.currentStock} / {product.minStock}
                                 </span>
                               </div>

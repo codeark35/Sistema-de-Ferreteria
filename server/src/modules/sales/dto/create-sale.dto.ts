@@ -46,6 +46,13 @@ class SaleItemDto {
   @IsNumber()
   @Min(0)
   discount?: number;
+
+  @ApiProperty({ description: 'Cantidad real a descontar del stock (para productos dimensionales)', required: false })
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(0)
+  stockDeduction?: number;
 }
 
 export class CreateSaleDto {

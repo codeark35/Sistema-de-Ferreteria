@@ -10,7 +10,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data 
     networks:
       - ferreteria_network
     healthcheck:
@@ -29,7 +29,7 @@ services:
       JWT_EXPIRES_IN: "7d"
       PORT: 3000
     ports:
-      - "8080:3000"
+      - "3080:3000"
     depends_on:
       postgres:
         condition: service_healthy

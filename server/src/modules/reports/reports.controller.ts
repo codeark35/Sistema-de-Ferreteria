@@ -1,6 +1,7 @@
 import { Controller, Get, Query, UseGuards, HttpException, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { ReportsService } from './reports.service';
 import { ReportQueryDto } from './dto/report-query.dto';
@@ -10,7 +11,7 @@ import { SalesReportDto } from './dto/sales-report.dto';
 
 @ApiTags('Reportes')
 @Controller('reports')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RateLimitGuard)
 @ApiBearerAuth()
 export class ReportsController {
   constructor(private readonly reportsService: ReportsService) {}
@@ -21,7 +22,9 @@ export class ReportsController {
   @ApiResponse({ status: 400, description: 'Parámetros de consulta inválidos' })
   async getSalesReport(@Query() query: ReportQueryDto, @CurrentUser() user: any) {
     try {
-      return await this.reportsService.getSalesReport(query.startDate, query.endDate, user.entityId);
+      // Los administradores pueden ver reportes de todas las entidades
+      const entityId = user?.role === 'admin' ? undefined : user.entityId;
+      return await this.reportsService.getSalesReport(query.startDate, query.endDate, entityId);
     } catch (error) {
       throw new HttpException(
         {
@@ -40,7 +43,9 @@ export class ReportsController {
   @ApiResponse({ status: 400, description: 'Error al generar reporte de inventario' })
   async getInventoryReport(@CurrentUser() user: any) {
     try {
-      return await this.reportsService.getInventoryReport(user.entityId);
+      // Los administradores pueden ver reportes de todas las entidades
+      const entityId = user?.role === 'admin' ? undefined : user.entityId;
+      return await this.reportsService.getInventoryReport(entityId);
     } catch (error) {
       throw new HttpException(
         {
@@ -63,7 +68,8 @@ export class ReportsController {
         query.startDate, 
         query.endDate, 
         query.limit,
-        user.entityId
+        // Los administradores pueden ver reportes de todas las entidades
+        user?.role === 'admin' ? undefined : user.entityId
       );
     } catch (error) {
       throw new HttpException(

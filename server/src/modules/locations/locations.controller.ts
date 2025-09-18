@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Param, Put, Delete, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { LocationsService } from './locations.service';
 import { CreateLocationDto } from './dto/create-location.dto';
 import { UpdateLocationDto } from './dto/update-location.dto';
@@ -25,7 +26,7 @@ export class LocationsController {
     return this.locationsService.findOne(id);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
   @Post()
   @ApiOperation({ summary: 'Crear una nueva ubicación' })
   @ApiResponse({ status: 201, description: 'Ubicación creada exitosamente' })
@@ -34,7 +35,7 @@ export class LocationsController {
     return this.locationsService.create(createLocationDto);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar una ubicación' })
   @ApiResponse({ status: 200, description: 'Ubicación actualizada exitosamente' })
@@ -44,7 +45,7 @@ export class LocationsController {
     return this.locationsService.update(id, updateLocationDto);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
   @Delete(':id')
   @ApiOperation({ summary: 'Eliminar una ubicación' })
   @ApiResponse({ status: 200, description: 'Ubicación eliminada exitosamente' })

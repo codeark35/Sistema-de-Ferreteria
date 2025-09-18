@@ -86,9 +86,11 @@ export class UsersService {
     };
   }
 
-  async findOne(id: string, entityId: string): Promise<User> {
+  async findOne(id: string, entityId?: string): Promise<User> {
+    const whereClause = entityId ? { id, entityId } : { id };
+    
     const user = await this.prisma.user.findFirst({
-      where: { id, entityId },
+      where: whereClause,
       include: {
         entity: true,
       },
@@ -101,7 +103,7 @@ export class UsersService {
     return user;
   }
 
-  async update(id: string, updateUserDto: UpdateUserDto, entityId: string): Promise<User> {
+  async update(id: string, updateUserDto: UpdateUserDto, entityId?: string): Promise<User> {
     const user = await this.findOne(id, entityId);
 
     // Si se actualiza el email, verificar que no exista
@@ -130,14 +132,27 @@ export class UsersService {
     });
   }
 
-  async remove(id: string, entityId: string): Promise<void> {
-    await this.findOne(id, entityId);
+  async remove(id: string, entityId?: string): Promise<void> {
+    // Si es admin (entityId undefined), buscar el usuario sin filtro de entidad
+    if (entityId) {
+      await this.findOne(id, entityId);
+    } else {
+      // Para admins, verificar que el usuario existe sin filtro de entidad
+      const user = await this.prisma.user.findUnique({
+        where: { id },
+      });
+      
+      if (!user) {
+        throw new NotFoundException('Usuario no encontrado');
+      }
+    }
+    
     await this.prisma.user.delete({
       where: { id },
     });
   }
 
-  async resetPassword(id: string, newPassword: string, entityId: string): Promise<User> {
+  async resetPassword(id: string, newPassword: string, entityId?: string): Promise<User> {
     await this.findOne(id, entityId);
     
     const hashedPassword = await bcrypt.hash(newPassword, 10);

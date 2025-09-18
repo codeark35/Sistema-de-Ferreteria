@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Param, Put, Delete, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { BrandsService } from './brands.service';
 import { CreateBrandDto } from './dto/create-brand.dto';
 import { UpdateBrandDto } from './dto/update-brand.dto';
@@ -25,7 +26,7 @@ export class BrandsController {
     return this.brandsService.findOne(id);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
   @Post()
   @ApiOperation({ summary: 'Crear una nueva marca' })
   @ApiResponse({ status: 201, description: 'Marca creada exitosamente' })
@@ -34,7 +35,7 @@ export class BrandsController {
     return this.brandsService.create(createBrandDto);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
   @Put(':id')
   @ApiOperation({ summary: 'Actualizar una marca' })
   @ApiResponse({ status: 200, description: 'Marca actualizada exitosamente' })
@@ -44,7 +45,7 @@ export class BrandsController {
     return this.brandsService.update(id, updateBrandDto);
   }
 
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, RateLimitGuard)
   @Delete(':id')
   @ApiOperation({ summary: 'Eliminar una marca' })
   @ApiResponse({ status: 200, description: 'Marca eliminada exitosamente' })

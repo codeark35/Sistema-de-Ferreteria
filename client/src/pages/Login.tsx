@@ -2,21 +2,39 @@ import React, { useState } from 'react';
 import { Container, Row, Col, Card, Form, Button, Alert, Spinner } from 'react-bootstrap';
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'react-hot-toast';
+import apiService from '../services/api';
+import { User, ShoppingBag, ArrowRight, CheckCircle } from 'lucide-react';
 
 const Login: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [activeTab, setActiveTab] = useState('login');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
   const { login } = useAuth();
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Estados para login
+  const [loginForm, setLoginForm] = useState({
+    email: '',
+    password: '',
+  });
+
+  // Estados para registro
+  const [registerForm, setRegisterForm] = useState({
+    firstName: '',
+    lastName: '',
+    email: '',
+    password: '',
+    confirmPassword: '',
+    phone: '',
+    businessName: '',
+  });
+
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
     setError('');
 
     try {
-      await login(email, password);
+      await login(loginForm.email, loginForm.password);
       toast.success('¡Bienvenido!');
     } catch (err) {
       let message = 'Error al iniciar sesión';
@@ -31,84 +49,339 @@ const Login: React.FC = () => {
     }
   };
 
+  const handleRegisterSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+    setError('');
+
+    // Validaciones
+    if (registerForm.password !== registerForm.confirmPassword) {
+      setError('Las contraseñas no coinciden');
+      setIsLoading(false);
+      return;
+    }
+
+    if (registerForm.password.length < 6) {
+      setError('La contraseña debe tener al menos 6 caracteres');
+      setIsLoading(false);
+      return;
+    }
+
+    try {
+      const result = await apiService.register({
+        firstName: registerForm.firstName,
+        lastName: registerForm.lastName,
+        email: registerForm.email,
+        password: registerForm.password,
+        phone: registerForm.phone || undefined,
+        businessName: registerForm.businessName || undefined,
+      });
+
+      // Guardar token y usuario
+      localStorage.setItem('authToken', result.access_token);
+      localStorage.setItem('user', JSON.stringify(result.user));
+      
+      toast.success('¡Cuenta creada exitosamente! Membresía Demo activada.');
+      window.location.href = '/dashboard';
+    } catch (err) {
+      let message = 'Error al crear la cuenta';
+      if (err && typeof err === 'object' && 'response' in err) {
+        const response = (err as { response?: { data?: { message?: string } } }).response;
+        message = response?.data?.message || message;
+      }
+      setError(message);
+      toast.error(message);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
-    <Container fluid className="min-vh-100 d-flex align-items-center justify-content-center bg-light">
-      <Row className="w-100 justify-content-center">
-        <Col xs={12} sm={8} md={6} lg={4} xl={3}>
-          <Card className="shadow">
-            <Card.Body className="p-4">
-              <div className="text-center mb-4">
-                <h2 className="text-primary mb-1">Sistema Ferretería</h2>
-                <p className="text-muted">Ingrese sus credenciales</p>
-              </div>
-
-              {error && (
-                <Alert variant="danger" className="mb-3">
-                  {error}
-                </Alert>
-              )}
-
-              <Form onSubmit={handleSubmit}>
-                <Form.Group className="mb-3">
-                  <Form.Label>Email</Form.Label>
-                  <Form.Control
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@ferreteria.com"
-                    required
-                    disabled={isLoading}
-                  />
-                </Form.Group>
-
-                <Form.Group className="mb-4">
-                  <Form.Label>Contraseña</Form.Label>
-                  <Form.Control
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    required
-                    disabled={isLoading}
-                  />
-                </Form.Group>
-
-                <Button
-                  type="submit"
-                  variant="primary"
-                  size="lg"
-                  className="w-100"
-                  disabled={isLoading}
+    <div className="min-vh-100 d-flex align-items-center" style={{ background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' }}>
+      <Container>
+        <Row className="justify-content-center">
+          <Col xs={12} sm={10} md={8} lg={6} xl={5}>
+            <Card className="shadow-lg border-0" style={{ borderRadius: '20px' }}>
+              <Card.Body className="p-0">
+                {/* Header con gradient */}
+                <div 
+                  className="text-center text-white p-4"
+                  style={{ 
+                    background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                    borderTopLeftRadius: '20px',
+                    borderTopRightRadius: '20px'
+                  }}
                 >
-                  {isLoading ? (
-                    <>
-                      <Spinner
-                        as="span"
-                        animation="border"
-                        size="sm"
-                        role="status"
-                        aria-hidden="true"
-                        className="me-2"
-                      />
-                      Iniciando sesión...
-                    </>
-                  ) : (
-                    'Iniciar Sesión'
-                  )}
-                </Button>
-              </Form>
+                  <div className="mb-3">
+                    <ShoppingBag size={48} />
+                  </div>
+                  <h2 className="mb-1 fw-bold">Sistema Ferretería</h2>
+                  <p className="mb-0 opacity-75">Gestiona tu negocio de forma inteligente</p>
+                </div>
 
-              <div className="text-center mt-3">
-                <small className="text-muted">
-                  Usuario de prueba: admin@ferreteria.com<br />
-                  Contraseña: admin123
-                </small>
-              </div>
-            </Card.Body>
-          </Card>
-        </Col>
-      </Row>
-    </Container>
+                <div className="p-4">
+                  {/* Tabs de navegación */}
+                  <div className="d-flex mb-4 bg-light rounded-pill p-1">
+                    <button 
+                      className={`flex-1 btn ${activeTab === 'login' ? 'btn-primary' : 'btn-light'} rounded-pill border-0`}
+                      onClick={() => setActiveTab('login')}
+                    >
+                      <User size={16} className="me-1" />
+                      Iniciar Sesión
+                    </button>
+                    <button 
+                      className={`flex-1 btn ${activeTab === 'register' ? 'btn-primary' : 'btn-light'} rounded-pill border-0`}
+                      onClick={() => setActiveTab('register')}
+                    >
+                      <CheckCircle size={16} className="me-1" />
+                      Registrarse
+                    </button>
+                    <button 
+                      className={`flex-1 btn ${activeTab === 'pricing' ? 'btn-primary' : 'btn-light'} rounded-pill border-0`}
+                      onClick={() => setActiveTab('pricing')}
+                    >
+                      <CheckCircle size={16} className="me-1" />
+                      Planes y Precios
+                    </button>
+                  </div>
+
+                  {error && (
+                    <Alert variant="danger" className="mb-3 border-0" style={{ borderRadius: '10px' }}>
+                      {error}
+                    </Alert>
+                  )}
+
+                  {/* Formulario de Login */}
+                  {activeTab === 'login' && (
+                    <Form onSubmit={handleLoginSubmit}>
+                      <Form.Group className="mb-3">
+                        <Form.Label className="fw-semibold">Email</Form.Label>
+                        <Form.Control
+                          type="email"
+                          value={loginForm.email}
+                          onChange={(e) => setLoginForm({...loginForm, email: e.target.value})}
+                          placeholder="tu@email.com"
+                          required
+                          disabled={isLoading}
+                          className="border-0 bg-light"
+                          style={{ borderRadius: '10px', padding: '12px 16px' }}
+                        />
+                      </Form.Group>
+
+                      <Form.Group className="mb-4">
+                        <Form.Label className="fw-semibold">Contraseña</Form.Label>
+                        <Form.Control
+                          type="password"
+                          value={loginForm.password}
+                          onChange={(e) => setLoginForm({...loginForm, password: e.target.value})}
+                          placeholder="••••••••"
+                          required
+                          disabled={isLoading}
+                          className="border-0 bg-light"
+                          style={{ borderRadius: '10px', padding: '12px 16px' }}
+                        />
+                      </Form.Group>
+
+                      <Button
+                        type="submit"
+                        className="w-100 border-0 fw-semibold"
+                        size="lg"
+                        disabled={isLoading}
+                        style={{ 
+                          borderRadius: '10px',
+                          background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+                          padding: '12px'
+                        }}
+                      >
+                        {isLoading ? (
+                          <>
+                            <Spinner animation="border" size="sm" className="me-2" />
+                            Iniciando sesión...
+                          </>
+                        ) : (
+                          <>
+                            Iniciar Sesión
+                            <ArrowRight size={18} className="ms-2" />
+                          </>
+                        )}
+                      </Button>
+
+                      <div className="text-center mt-3">
+                        <small className="text-muted">
+                          👤 <strong>Prueba:</strong> admin@ferreteria.com | admin123
+                        </small>
+                      </div>
+                    </Form>
+                  )}
+
+                  {/* Formulario de Registro */}
+                  {activeTab === 'register' && (
+                    <Form onSubmit={handleRegisterSubmit}>
+                      <Row>
+                        <Col md={6}>
+                          <Form.Group className="mb-3">
+                            <Form.Label className="fw-semibold">Nombre *</Form.Label>
+                            <Form.Control
+                              type="text"
+                              value={registerForm.firstName}
+                              onChange={(e) => setRegisterForm({...registerForm, firstName: e.target.value})}
+                              placeholder="Tu nombre"
+                              required
+                              disabled={isLoading}
+                              className="border-0 bg-light"
+                              style={{ borderRadius: '10px', padding: '12px 16px' }}
+                            />
+                          </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                          <Form.Group className="mb-3">
+                            <Form.Label className="fw-semibold">Apellido *</Form.Label>
+                            <Form.Control
+                              type="text"
+                              value={registerForm.lastName}
+                              onChange={(e) => setRegisterForm({...registerForm, lastName: e.target.value})}
+                              placeholder="Tu apellido"
+                              required
+                              disabled={isLoading}
+                              className="border-0 bg-light"
+                              style={{ borderRadius: '10px', padding: '12px 16px' }}
+                            />
+                          </Form.Group>
+                        </Col>
+                      </Row>
+
+                      <Form.Group className="mb-3">
+                        <Form.Label className="fw-semibold">Email *</Form.Label>
+                        <Form.Control
+                          type="email"
+                          value={registerForm.email}
+                          onChange={(e) => setRegisterForm({...registerForm, email: e.target.value})}
+                          placeholder="tu@email.com"
+                          required
+                          disabled={isLoading}
+                          className="border-0 bg-light"
+                          style={{ borderRadius: '10px', padding: '12px 16px' }}
+                        />
+                      </Form.Group>
+
+                      <Row>
+                        <Col md={6}>
+                          <Form.Group className="mb-3">
+                            <Form.Label className="fw-semibold">Contraseña *</Form.Label>
+                            <Form.Control
+                              type="password"
+                              value={registerForm.password}
+                              onChange={(e) => setRegisterForm({...registerForm, password: e.target.value})}
+                              placeholder="Mín. 6 caracteres"
+                              required
+                              disabled={isLoading}
+                              className="border-0 bg-light"
+                              style={{ borderRadius: '10px', padding: '12px 16px' }}
+                            />
+                          </Form.Group>
+                        </Col>
+                        <Col md={6}>
+                          <Form.Group className="mb-3">
+                            <Form.Label className="fw-semibold">Confirmar Contraseña *</Form.Label>
+                            <Form.Control
+                              type="password"
+                              value={registerForm.confirmPassword}
+                              onChange={(e) => setRegisterForm({...registerForm, confirmPassword: e.target.value})}
+                              placeholder="Confirma tu contraseña"
+                              required
+                              disabled={isLoading}
+                              className="border-0 bg-light"
+                              style={{ borderRadius: '10px', padding: '12px 16px' }}
+                            />
+                          </Form.Group>
+                        </Col>
+                      </Row>
+
+                      <Form.Group className="mb-3">
+                        <Form.Label className="fw-semibold">Teléfono (Opcional)</Form.Label>
+                        <Form.Control
+                          type="tel"
+                          value={registerForm.phone}
+                          onChange={(e) => setRegisterForm({...registerForm, phone: e.target.value})}
+                          placeholder="+54 11 1234-5678"
+                          disabled={isLoading}
+                          className="border-0 bg-light"
+                          style={{ borderRadius: '10px', padding: '12px 16px' }}
+                        />
+                      </Form.Group>
+
+                      <Form.Group className="mb-4">
+                        <Form.Label className="fw-semibold">Nombre del Negocio (Opcional)</Form.Label>
+                        <Form.Control
+                          type="text"
+                          value={registerForm.businessName}
+                          onChange={(e) => setRegisterForm({...registerForm, businessName: e.target.value})}
+                          placeholder="Ferretería El Martillo"
+                          disabled={isLoading}
+                          className="border-0 bg-light"
+                          style={{ borderRadius: '10px', padding: '12px 16px' }}
+                        />
+                      </Form.Group>
+
+                      <div className="bg-light p-3 rounded mb-3">
+                        <div className="d-flex align-items-center">
+                          <CheckCircle size={20} className="text-success me-2" />
+                          <div>
+                            <small className="fw-semibold text-success">🎉 ¡Membresía Demo Gratis!</small>
+                            <div className="text-muted small">
+                              • 7 días de prueba gratuita<br />
+                              • Hasta 10 productos<br />
+                              • Funciones básicas de venta e inventario
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      <Button
+                        type="submit"
+                        className="w-100 border-0 fw-semibold"
+                        size="lg"
+                        disabled={isLoading}
+                        style={{ 
+                          borderRadius: '10px',
+                          background: 'linear-gradient(135deg, #28a745 0%, #20c997 100%)',
+                          padding: '12px'
+                        }}
+                      >
+                        {isLoading ? (
+                          <>
+                            <Spinner animation="border" size="sm" className="me-2" />
+                            Creando cuenta...
+                          </>
+                        ) : (
+                          <>
+                            Crear Cuenta Gratis
+                            <CheckCircle size={18} className="ms-2" />
+                          </>
+                        )}
+                      </Button>
+
+                      <div className="text-center mt-3">
+                        <small className="text-muted">
+                          Al registrarte aceptas nuestros términos y condiciones
+                        </small>
+                      </div>
+                    </Form>
+                  )}
+                  {/* Aquí podría ir el contenido de "Planes y Precios" si se implementa */}
+                  {activeTab === 'pricing' && (
+                    <div className="text-center">
+                      <h5>Planes y Precios</h5>
+                      <p>Explora nuestros diferentes planes de membresía y elige el que mejor se adapte a tus necesidades.</p>
+                    </div>
+                  )}
+                </div>
+                </Card.Body>
+              </Card>
+            </Col>
+          </Row>
+      </Container>
+    </div>
   );
 };
 

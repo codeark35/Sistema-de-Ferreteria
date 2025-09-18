@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Container, Row, Col, Form, Button, Card, Tabs, Tab, Spinner, Alert } from 'react-bootstrap';
-import { ArrowLeft, Save, Image as ImageIcon } from 'lucide-react';
+import { ArrowLeft, Save } from 'lucide-react';
 import api from '../../services/api';
 import type { Product, Category, Brand, Location } from '../../types/api';
 import { formatPrice } from '../../utils/currency';
@@ -52,7 +52,7 @@ const ProductUploadForm: React.FC<ProductUploadFormProps> = ({
     maxStock: 50,
     isActive: true,
     isTaxable: true,
-    taxRate: 21,
+    taxRate: 10,
     weight: undefined,
     categoryId: '',
     brandId: '',
@@ -97,6 +97,61 @@ const ProductUploadForm: React.FC<ProductUploadFormProps> = ({
       setError('Error al cargar datos relacionados. Por favor, recargue la página.');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const getUnitOptions = (type: string) => {
+    switch (type) {
+      case 'UNIT':
+        return [
+          { value: 'UN', label: 'UN - Unidad' },
+          { value: 'PZA', label: 'PZA - Pieza' },
+          { value: 'PAR', label: 'PAR - Par' },
+     /*      { value: '2M', label: '2M - 2 Metros' },
+          { value: '3M', label: '3M - 3 Metros' },
+          { value: '4M', label: '4M - 4 Metros' },
+          { value: '6M', label: '6M - 6 Metros' },
+          { value: '12M', label: '12M - 12 Metros' } ,*/
+        ];
+      case 'WEIGHT':
+        return [
+          { value: 'KG', label: 'KG - Kilogramo' },
+          { value: 'G', label: 'G - Gramo' },
+          { value: 'LB', label: 'LB - Libra' },
+          { value: 'OZ', label: 'OZ - Onza' },
+          { value: 'TON', label: 'TON - Tonelada' },
+        ];
+      case 'LENGTH':
+        return [
+          { value: 'M', label: 'M - Metro' },
+          { value: 'CM', label: 'CM - Centímetro' },
+          { value: 'MM', label: 'MM - Milímetro' },
+          { value: 'IN', label: 'IN - Pulgada' },
+          { value: 'FT', label: 'FT - Pie' },
+        ];
+      case 'AREA':
+        return [
+          { value: 'M2', label: 'M² - Metro cuadrado' },
+          { value: 'CM2', label: 'CM² - Centímetro cuadrado' },
+          { value: 'FT2', label: 'FT² - Pie cuadrado' },
+        ];
+      case 'VOLUME':
+        return [
+          { value: 'L', label: 'L - Litro' },
+          { value: 'ML', label: 'ML - Mililitro' },
+          { value: 'M3', label: 'M³ - Metro cúbico' },
+          { value: 'GAL', label: 'GAL - Galón' },
+        ];
+      case 'KIT':
+        return [
+          { value: 'KIT', label: 'KIT - Kit/Conjunto' },
+          { value: 'SET', label: 'SET - Juego' },
+          { value: 'PACK', label: 'PACK - Paquete' },
+        ];
+      default:
+        return [
+          { value: 'UN', label: 'UN - Unidad' },
+        ];
     }
   };
 
@@ -214,12 +269,6 @@ const ProductUploadForm: React.FC<ProductUploadFormProps> = ({
     } finally {
       setSubmitting(false);
     }
-  };
-
-  // Función para subir/cambiar imagen (placeholder)
-  const handleImageUpload = () => {
-    // Esta función se implementaría para cargar imágenes al servidor
-    alert('Funcionalidad de carga de imagen aún no implementada');
   };
 
   // Si está cargando datos relacionados
@@ -399,14 +448,18 @@ const ProductUploadForm: React.FC<ProductUploadFormProps> = ({
                       <Col md={4}>
                         <Form.Group className="mb-3">
                           <Form.Label>Unidad de Medida</Form.Label>
-                          <Form.Control
-                            type="text"
+                          <Form.Select
                             value={formData.unit || 'UN'}
                             onChange={(e) => handleChange('unit', e.target.value)}
-                            placeholder="Ej: UN, KG, M, L"
-                          />
+                          >
+                            {getUnitOptions(formData.type || 'UNIT').map(option => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))}
+                          </Form.Select>
                           <Form.Text className="text-muted">
-                            Abreviatura de la unidad (UN, KG, M, etc.)
+                            Selecciona la unidad de medida más apropiada
                           </Form.Text>
                         </Form.Group>
                       </Col>
@@ -414,6 +467,9 @@ const ProductUploadForm: React.FC<ProductUploadFormProps> = ({
                   </Col>
                   <Col md={4}>
                     {/* Imagen del producto - Comentado hasta implementar carga de imágenes */}
+                    {/*
+                    
+                    
                     <Card className="mb-3">
                       <Card.Header>Imagen del Producto</Card.Header>
                       <Card.Body>
@@ -448,6 +504,7 @@ const ProductUploadForm: React.FC<ProductUploadFormProps> = ({
                         </div>
                       </Card.Body>
                     </Card>
+                    }*/}
 
                     <Form.Group className="mb-3">
                       <Form.Label>Estado</Form.Label>

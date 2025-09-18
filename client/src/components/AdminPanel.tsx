@@ -4,6 +4,7 @@ import { Shield, Plus, Edit, Trash2, Search, Users, Building, Key, UserPlus, Set
 import { toast } from 'react-hot-toast';
 import { AuthContext } from '../contexts/AuthContext';
 import CreateUserForm from './CreateUserForm';
+import EditUserForm from './EditUserForm';
 import { CreateEntityForm } from './CreateEntityForm';
 import EditEntityForm from './EditEntityForm';
 import type { User, Entity, UserPaginatedResponse, EntityPaginatedResponse } from '../types/api';
@@ -17,6 +18,8 @@ export const AdminPanel: React.FC = () => {
   const [usersLoading, setUsersLoading] = useState(false);
   const [entitiesLoading, setEntitiesLoading] = useState(false);
   const [showCreateUserForm, setShowCreateUserForm] = useState(false);
+  const [showEditUserForm, setShowEditUserForm] = useState(false);
+  const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [showCreateEntityForm, setShowCreateEntityForm] = useState(false);
   const [showEditEntityForm, setShowEditEntityForm] = useState(false);
   const [selectedEntity, setSelectedEntity] = useState<Entity | null>(null);
@@ -98,10 +101,22 @@ export const AdminPanel: React.FC = () => {
         await apiService.deleteUser(userId);
         toast.success('Usuario eliminado exitosamente');
         loadUsers();
-      } catch {
-        toast.error('Error al eliminar usuario');
+      } catch (error) {
+        const errorMessage = error instanceof Error ? error.message : 'Error al eliminar usuario';
+        toast.error(errorMessage);
       }
     }
+  };
+
+  const handleEditUser = (user: User) => {
+    setSelectedUser(user);
+    setShowEditUserForm(true);
+  };
+
+  const handleUpdateUserSuccess = () => {
+    loadUsers();
+    setShowEditUserForm(false);
+    setSelectedUser(null);
   };
 
   const handleDeleteEntity = async (entityId: string) => {
@@ -188,7 +203,11 @@ export const AdminPanel: React.FC = () => {
               setCurrentPage(1);
               setSearchTerm('');
               setShowCreateUserForm(false);
+              setShowEditUserForm(false);
+              setSelectedUser(null);
               setShowCreateEntityForm(false);
+              setShowEditEntityForm(false);
+              setSelectedEntity(null);
             }}
             className="nav-tabs-custom"
           >
@@ -276,6 +295,14 @@ export const AdminPanel: React.FC = () => {
                               </td>
                               <td>
                                 <div className="btn-group btn-group-sm">
+                                  <Button
+                                    variant="outline-secondary"
+                                    size="sm"
+                                    onClick={() => handleEditUser(user)}
+                                    title="Editar usuario"
+                                  >
+                                    <Edit size={14} />
+                                  </Button>
                                   <Button
                                     variant="outline-primary"
                                     size="sm"
@@ -465,6 +492,13 @@ export const AdminPanel: React.FC = () => {
           loadUsers();
           toast.success('Usuario creado exitosamente');
         }}
+      />
+
+      <EditUserForm
+        show={showEditUserForm}
+        onHide={() => setShowEditUserForm(false)}
+        user={selectedUser}
+        onSuccess={handleUpdateUserSuccess}
       />
 
       {isAdmin && (

@@ -116,8 +116,9 @@ model User {
   entity    Entity   @relation(fields: [entityId], references: [id], onDelete: Cascade)
 
   // Relaciones
-  sales     Sale[]
-  purchases Purchase[]
+  sales           Sale[]
+  purchases       Purchase[]
+  memberships     Membership[]
 
   @@map("users")
 }
@@ -221,6 +222,7 @@ model Product {
   barcode          String?     @unique
   name             String
   description      String?
+  technicalSpecs   String?     // Especificaciones técnicas del producto
   manufacturerCode String?     // Código del fabricante
   type             ProductType @default(UNIT)
   unit             String      @default("UN") // Unidad de medida
@@ -582,4 +584,87 @@ model SystemConfig {
   updatedAt   DateTime @updatedAt
 
   @@map("system_config")
+}
+
+// Enum para estados de membresía
+enum MembershipStatus {
+  ACTIVE     // Activa
+  EXPIRED    // Expirada
+  SUSPENDED  // Suspendida
+  PENDING    // Pendiente de pago
+  CANCELLED  // Cancelada
+}
+
+// Enum para tipos de plan de membresía
+enum MembershipPlanType {
+  BASIC      // Básico
+  PREMIUM    // Premium
+  ENTERPRISE // Empresarial
+  CUSTOM     // Personalizado
+}
+
+// Enum para períodos de facturación
+enum BillingPeriod {
+  MONTHLY    // Mensual
+  QUARTERLY  // Trimestral
+  YEARLY     // Anual
+  LIFETIME   // De por vida
+}
+
+// Tabla de planes de membresía
+model MembershipPlan {
+  id                    Int                @id @default(autoincrement())
+  name                  String             @unique @db.VarChar(100)
+  description           String?            @db.Text
+  type                  MembershipPlanType @default(BASIC)
+  price                 Decimal            @db.Decimal(10, 2)
+  billingPeriod         BillingPeriod      @default(MONTHLY)
+  durationDays          Int                @default(30) // 0 = ilimitado
+  maxUsers              Int?               // Límite de usuarios (null = ilimitado)
+  maxProducts           Int?               // Límite de productos (null = ilimitado)
+  maxMonthlySales       Int?               // Límite de ventas mensuales (null = ilimitado)
+  hasAdvancedReports    Boolean            @default(false)
+  hasPrioritySupport    Boolean            @default(false)
+  hasApiAccess          Boolean            @default(false)
+  hasMultiStore         Boolean            @default(false)
+  customFeatures        Json?              // Características personalizadas
+  annualDiscount        Decimal?           @db.Decimal(5, 2) // Descuento anual en %
+  isActive              Boolean            @default(true)
+  isFeatured            Boolean            @default(false)
+  color                 String?            @db.VarChar(7) // Color hex
+  icon                  String?            @db.VarChar(50) // Ícono
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+
+  // Relaciones
+  memberships           Membership[]
+
+  @@map("membership_plans")
+}
+
+// Tabla de membresías de usuarios
+model Membership {
+  id             Int              @id @default(autoincrement())
+  userId         String
+  planId         Int
+  status         MembershipStatus @default(PENDING)
+  startDate      DateTime         @default(now())
+  expirationDate DateTime?        // null = ilimitada
+  price          Decimal          @db.Decimal(10, 2) // Precio pagado (con descuentos aplicados)
+  discount       Decimal?         @db.Decimal(5, 2) // Descuento aplicado en %
+  adminNotes     String?          @db.Text // Notas administrativas
+  autoRenew      Boolean          @default(false)
+  paymentId      String?          @db.VarChar(100) // ID del pago
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  // Relaciones
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan           MembershipPlan   @relation(fields: [planId], references: [id])
+
+  // Índices
+  @@index([userId, status])
+  @@index([status, expirationDate])
+  @@index([planId])
+  @@map("memberships")
 }

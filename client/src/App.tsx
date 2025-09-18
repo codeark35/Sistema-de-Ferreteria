@@ -21,6 +21,10 @@ import Suppliers from './pages/Suppliers';
 import SupplierNew from './pages/SupplierNew';
 import SupplierEdit from './pages/SupplierEdit';
 import Reports from './pages/Reports';
+import CategoriesManagement from './pages/CategoriesManagement';
+import BrandsManagement from './pages/BrandsManagement';
+import MembershipUpgrade from './pages/MembershipUpgrade';
+import AdminDashboard from './components/admin/AdminDashboard';
 
 // Componente para rutas protegidas
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -120,6 +124,18 @@ function App() {
                 element={<SupplierEdit />} 
               />
               
+              {/* Rutas de Categorías */}
+              <Route 
+                path="categories" 
+                element={<CategoriesManagement />} 
+              />
+              
+              {/* Rutas de Marcas */}
+              <Route 
+                path="brands" 
+                element={<BrandsManagement />} 
+              />
+              
               <Route 
                 path="reports" 
                 element={<Reports />} 
@@ -133,8 +149,20 @@ function App() {
                 } 
               />
               <Route 
+                path="admin/dashboard" 
+                element={
+                  <AdminRoute>
+                    <AdminDashboard />
+                  </AdminRoute>
+                } 
+              />
+              <Route 
                 path="settings" 
                 element={<Settings />} 
+              />
+              <Route 
+                path="membership/upgrade" 
+                element={<MembershipUpgrade />} 
               />
             </Route>
           </Routes>

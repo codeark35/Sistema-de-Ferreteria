@@ -32,6 +32,8 @@ const CreateUserForm: React.FC<CreateUserFormProps> = ({
   const [entities, setEntities] = useState<Entity[]>([]);
   const [error, setError] = useState('');
 
+
+
   // Determinar si el usuario actual es admin o manager
   const isAdmin = currentUser?.role === 'admin';
   const isManager = currentUser?.role === 'manager';
@@ -78,6 +80,8 @@ const CreateUserForm: React.FC<CreateUserFormProps> = ({
       [name]: value
     }));
   };
+
+
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -340,7 +344,9 @@ const CreateUserForm: React.FC<CreateUserFormProps> = ({
                   <option value="">Seleccionar entidad (opcional)</option>
                   {entities.map(entity => (
                     <option key={entity.id} value={entity.id}>
-                      {entity.name}
+                      {entity.businessName && entity.businessName !== entity.name 
+                        ? `${entity.businessName} - ${entity.name}` 
+                        : entity.name}
                     </option>
                   ))}
                 </Form.Select>

@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Param, Query, UseGuards, HttpException, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { CustomersService } from './customers.service';
 import { CustomerQueryDto } from './dto/customer-query.dto';
@@ -9,7 +10,7 @@ import { UpdateCustomerDto } from './dto/update-customer.dto';
 
 @ApiTags('Clientes')
 @Controller('customers')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RateLimitGuard)
 @ApiBearerAuth()
 export class CustomersController {
   constructor(private readonly customersService: CustomersService) {}
@@ -19,7 +20,9 @@ export class CustomersController {
   @ApiResponse({ status: 200, description: 'Lista de clientes obtenida exitosamente' })
   async findAll(@Query() query: CustomerQueryDto, @CurrentUser() user: any) {
     try {
-      return await this.customersService.findAll(query.page, query.limit, query.search, user.entityId);
+      // Los administradores pueden ver clientes de todas las entidades
+      const entityId = user?.role === 'admin' ? undefined : user.entityId;
+      return await this.customersService.findAll(query.page, query.limit, query.search, entityId);
     } catch (error) {
       throw new HttpException(
         {
@@ -38,7 +41,9 @@ export class CustomersController {
   @ApiResponse({ status: 404, description: 'Cliente no encontrado' })
   async findOne(@Param('id') id: string, @CurrentUser() user: any) {
     try {
-      return await this.customersService.findOne(id, user.entityId);
+      // Los administradores pueden ver clientes de todas las entidades
+      const entityId = user?.role === 'admin' ? undefined : user.entityId;
+      return await this.customersService.findOne(id, entityId);
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;

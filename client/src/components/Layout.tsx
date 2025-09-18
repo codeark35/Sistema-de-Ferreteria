@@ -12,9 +12,14 @@ import {
   Settings,
   Shield,
   LogOut,
-  Menu
+  Menu,
+  Bookmark,
+  Tag
 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import ThemeToggle from './ThemeToggle';
+import NotificationCenter from './NotificationCenter';
+import { PWAInstallBanner, PWAConnectionIndicator } from './PWAComponents';
 
 const Layout: React.FC = () => {
   const [showSidebar, setShowSidebar] = useState(false);
@@ -28,6 +33,8 @@ const Layout: React.FC = () => {
     { path: '/pos', icon: ShoppingCart, label: 'Punto de Venta' },
     { path: '/customers', icon: Users, label: 'Clientes' },
     { path: '/suppliers', icon: Truck, label: 'Proveedores' },
+    { path: '/categories', icon: Bookmark, label: 'Categorías' },
+    { path: '/brands', icon: Tag, label: 'Marcas' },
     { path: '/reports', icon: BarChart3, label: 'Reportes' },
     ...(user?.role === 'admin' ? [{ path: '/admin', icon: Shield, label: 'Administración' }] : []),
     { path: '/settings', icon: Settings, label: 'Configuración' },
@@ -60,14 +67,17 @@ const Layout: React.FC = () => {
           </div>
           
           <Nav className="ms-auto">
-            <div className="d-flex align-items-center text-white">
-              <span className="me-3">
+            <div className="d-flex align-items-center text-white gap-3">
+              <span>
                 Bienvenido, {user?.firstName} {user?.lastName}
               </span>
+              <NotificationCenter />
+              <ThemeToggle />
               <Button
                 variant="outline-light"
                 size="sm"
                 onClick={handleLogout}
+                className="btn-animated"
               >
                 <LogOut size={16} className="me-1" />
                 Salir
@@ -144,6 +154,10 @@ const Layout: React.FC = () => {
           <Outlet />
         </div>
       </div>
+      
+      {/* PWA Components */}
+      <PWAInstallBanner />
+      <PWAConnectionIndicator />
     </div>
   );
 };

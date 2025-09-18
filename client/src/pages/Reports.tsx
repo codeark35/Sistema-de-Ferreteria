@@ -22,6 +22,7 @@ import {
 import apiService from '../services/api';
 import { format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { toast } from 'react-hot-toast';
 import type { Product } from '../types/api';
 import { formatPrice } from '../utils/currency';
 
@@ -127,6 +128,171 @@ const Reports: React.FC = () => {
       console.error(error);
     }
   }, [activeTab, startDate, endDate]);
+
+  // Funciones de exportación
+  const exportToCSV = (data: Record<string, string | number>[], filename: string, headers: string[]) => {
+    try {
+      const csvContent = [
+        headers.join(','),
+        ...data.map(row => headers.map(header => {
+          const value = row[header] || '';
+          // Escapar comillas y manejar valores con comas
+          return typeof value === 'string' && value.includes(',') 
+            ? `"${value.replace(/"/g, '""')}"` 
+            : value;
+        }).join(','))
+      ].join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `${filename}_${format(new Date(), 'yyyy-MM-dd')}.csv`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error al exportar CSV:', error);
+      toast.error('Error al exportar el archivo CSV');
+      throw error;
+    }
+  };
+
+  const exportToJSON = (data: Record<string, unknown>, filename: string) => {
+    try {
+      const jsonContent = JSON.stringify(data, null, 2);
+      const blob = new Blob([jsonContent], { type: 'application/json;charset=utf-8;' });
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `${filename}_${format(new Date(), 'yyyy-MM-dd')}.json`);
+      link.style.visibility = 'hidden';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      console.error('Error al exportar JSON:', error);
+      toast.error('Error al exportar el archivo JSON');
+      throw error;
+    }
+  };
+
+  const handleExportSalesReport = () => {
+    if (!salesReport) {
+      toast.error('No hay datos de ventas para exportar');
+      return;
+    }
+
+    try {
+      const data = salesReport.dailySales.map(item => ({
+        fecha: format(new Date(item.date), 'dd/MM/yyyy', { locale: es }),
+        ventas: item.count,
+        ingresos: formatPrice(item.revenue)
+      }));
+
+      exportToCSV(data, 'reporte_ventas', ['fecha', 'ventas', 'ingresos']);
+      toast.success('Reporte de ventas exportado exitosamente');
+    } catch (error) {
+      console.error('Error al exportar reporte de ventas:', error);
+      toast.error('Error al exportar el reporte de ventas');
+    }
+  };
+
+  const handleExportInventoryReport = () => {
+    if (!inventoryReport) {
+      toast.error('No hay datos de inventario para exportar');
+      return;
+    }
+
+    try {
+      const data = inventoryReport.lowStock.map(product => ({
+        sku: product.sku || '',
+        codigo_barras: product.barcode || '',
+        nombre: product.name,
+        categoria: product.category?.name || 'Sin categoría',
+        marca: product.brand?.name || 'Sin marca',
+        stock_actual: product.currentStock || 0,
+        stock_minimo: product.minStock || 0,
+        precio_costo: formatPrice(product.costPrice),
+        precio_venta: formatPrice(product.retailPrice),
+        precio_mayorista: formatPrice(product.wholesalePrice),
+        estado: product.isActive ? 'ACTIVO' : 'INACTIVO'
+      }));
+
+      exportToCSV(data, 'reporte_inventario_stock_bajo', [
+        'sku', 'codigo_barras', 'nombre', 'categoria', 'marca', 'stock_actual', 
+        'stock_minimo', 'precio_costo', 'precio_venta', 'precio_mayorista', 'estado'
+      ]);
+      toast.success('Reporte de inventario exportado exitosamente');
+    } catch (error) {
+      console.error('Error al exportar reporte de inventario:', error);
+      toast.error('Error al exportar el reporte de inventario');
+    }
+  };
+
+  const handleExportTopProductsReport = () => {
+    if (!topProducts) {
+      toast.error('No hay datos de productos top para exportar');
+      return;
+    }
+
+    try {
+      const data = topProducts.products.map((item, index) => ({
+        posicion: index + 1,
+        sku: item.product.sku || '',
+        codigo_barras: item.product.barcode || '',
+        nombre: item.product.name,
+        categoria: item.product.category?.name || 'Sin categoría',
+        marca: item.product.brand?.name || 'Sin marca',
+        cantidad_vendida: item.soldQuantity,
+        ingresos_generados: formatPrice(item.revenue),
+        precio_costo: formatPrice(item.product.costPrice),
+        precio_venta: formatPrice(item.product.retailPrice),
+        margen_ganancia: formatPrice(item.revenue - (item.product.costPrice * item.soldQuantity))
+      }));
+
+      exportToCSV(data, 'reporte_productos_top', [
+        'posicion', 'sku', 'codigo_barras', 'nombre', 'categoria', 'marca', 
+        'cantidad_vendida', 'ingresos_generados', 'precio_costo', 'precio_venta', 'margen_ganancia'
+      ]);
+      toast.success('Reporte de productos top exportado exitosamente');
+    } catch (error) {
+      console.error('Error al exportar reporte de productos top:', error);
+      toast.error('Error al exportar el reporte de productos');
+    }
+  };
+
+  const handleExportFullReport = () => {
+    try {
+      const reportData = {
+        fecha_generacion: format(new Date(), 'dd/MM/yyyy HH:mm:ss', { locale: es }),
+        periodo: {
+          inicio: format(new Date(startDate), 'dd/MM/yyyy', { locale: es }),
+          fin: format(new Date(endDate), 'dd/MM/yyyy', { locale: es })
+        },
+        ventas: salesReport ? {
+          total_ventas: salesReport.totalSales,
+          ingresos_totales: salesReport.totalRevenue,
+          ventas_diarias: salesReport.dailySales
+        } : null,
+        inventario: inventoryReport ? {
+          total_productos: inventoryReport.totalItems,
+          valor_total: inventoryReport.totalValue,
+          productos_stock_bajo: inventoryReport.lowStock
+        } : null,
+        productos_top: topProducts?.products || null
+      };
+
+      exportToJSON(reportData, 'reporte_completo');
+      toast.success('Reporte completo exportado exitosamente');
+    } catch (error) {
+      console.error('Error al exportar reporte completo:', error);
+      toast.error('Error al exportar el reporte completo');
+    }
+  };
 
   // Efecto para cargar datos cuando se monta el componente
   React.useEffect(() => {
@@ -248,7 +414,7 @@ const Reports: React.FC = () => {
                   </h5>
                   <p className="card-subtitle">Evolución de ventas en el período seleccionado</p>
                 </div>
-                <Button variant="outline-primary" size="sm">
+                <Button variant="outline-primary" size="sm" onClick={handleExportSalesReport}>
                   <Download size={16} className="me-1" />
                   Exportar
                 </Button>
@@ -582,7 +748,7 @@ const Reports: React.FC = () => {
                 </div>
 
                 <div className="text-center mt-4">
-                  <Button variant="primary" size="sm">
+                  <Button variant="primary" size="sm" onClick={handleExportInventoryReport}>
                     <Download size={16} className="me-1" />
                     Exportar Reporte
                   </Button>
@@ -631,7 +797,7 @@ const Reports: React.FC = () => {
                     Top {topProducts.products.length} productos por volumen de ventas
                   </p>
                 </div>
-                <Button variant="outline-primary" size="sm">
+                <Button variant="outline-primary" size="sm" onClick={handleExportTopProductsReport}>
                   <Download size={16} className="me-1" />
                   Exportar
                 </Button>
@@ -808,6 +974,7 @@ const Reports: React.FC = () => {
               <Button
                 variant="outline-light"
                 className="d-flex align-items-center"
+                onClick={handleExportFullReport}
               >
                 <Download size={16} className="me-2" />
                 <span className="d-none d-sm-inline">Exportar</span>

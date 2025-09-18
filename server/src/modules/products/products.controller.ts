@@ -20,11 +20,12 @@ import { ProductsService } from './products.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 
 @ApiTags('Productos')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RateLimitGuard)
 @Controller('products')
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
@@ -34,7 +35,10 @@ export class ProductsController {
   @ApiResponse({ status: 201, description: 'Producto creado exitosamente' })
   @ApiResponse({ status: 409, description: 'SKU o código de barras duplicado' })
   create(@Body() createProductDto: CreateProductDto, @CurrentUser() user: any) {
-    return this.productsService.create(createProductDto, user.entityId);
+    // Los administradores necesitan especificar una entidad válida para crear productos
+    // Si no se especifica, usar la primera entidad disponible
+    const entityId = user.entityId || user.entity?.id;
+    return this.productsService.create(createProductDto, entityId);
   }
 
   @Get()
@@ -51,12 +55,14 @@ export class ProductsController {
     @Query('categoryId') categoryId?: string,
     @CurrentUser() user?: any,
   ) {
+    // Los administradores pueden ver productos de todas las entidades
+    const entityId = user?.role === 'admin' ? undefined : user?.entityId;
     return this.productsService.findAll(
       page ? parseInt(page) : 1,
       limit ? parseInt(limit) : 10,
       search,
       categoryId,
-      user?.entityId,
+      entityId,
     );
   }
 
@@ -64,7 +70,9 @@ export class ProductsController {
   @ApiOperation({ summary: 'Obtener productos con stock bajo' })
   @ApiResponse({ status: 200, description: 'Lista de productos con stock bajo' })
   getLowStock(@CurrentUser() user?: any) {
-    return this.productsService.getLowStock(user?.entityId);
+    // Los administradores pueden ver productos de todas las entidades
+    const entityId = user?.role === 'admin' ? undefined : user?.entityId;
+    return this.productsService.getLowStock(entityId);
   }
 
   @Get(':id')
@@ -72,7 +80,9 @@ export class ProductsController {
   @ApiResponse({ status: 200, description: 'Producto encontrado' })
   @ApiResponse({ status: 404, description: 'Producto no encontrado' })
   findOne(@Param('id') id: string, @CurrentUser() user?: any) {
-    return this.productsService.findOne(id, user?.entityId);
+    // Los administradores pueden ver productos de todas las entidades
+    const entityId = user?.role === 'admin' ? undefined : user?.entityId;
+    return this.productsService.findOne(id, entityId);
   }
 
   @Patch(':id')
@@ -81,7 +91,9 @@ export class ProductsController {
   @ApiResponse({ status: 404, description: 'Producto no encontrado' })
   @ApiResponse({ status: 409, description: 'SKU o código de barras duplicado' })
   update(@Param('id') id: string, @Body() updateProductDto: UpdateProductDto, @CurrentUser() user?: any) {
-    return this.productsService.update(id, updateProductDto, user?.entityId);
+    // Los administradores pueden actualizar productos de todas las entidades
+    const entityId = user?.role === 'admin' ? undefined : user?.entityId;
+    return this.productsService.update(id, updateProductDto, entityId);
   }
 
   @Delete(':id')
@@ -89,6 +101,8 @@ export class ProductsController {
   @ApiResponse({ status: 200, description: 'Producto eliminado exitosamente' })
   @ApiResponse({ status: 404, description: 'Producto no encontrado' })
   remove(@Param('id') id: string, @CurrentUser() user?: any) {
-    return this.productsService.remove(id, user?.entityId);
+    // Los administradores pueden eliminar productos de todas las entidades
+    const entityId = user?.role === 'admin' ? undefined : user?.entityId;
+    return this.productsService.remove(id, entityId);
   }
 }

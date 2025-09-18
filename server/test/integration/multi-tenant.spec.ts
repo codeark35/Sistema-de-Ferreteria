@@ -235,12 +235,12 @@ describe('Multi-Tenant Data Isolation', () => {
 
       // Verificar aislamiento
       const entity1Products = await productsService.findAll(1, 10, undefined, undefined, entityId1);
-      expect(entity1Products.data).toHaveLength(1);
-      expect(entity1Products.data[0].sku).toBe('PROD001');
+      expect((entity1Products as any).data).toHaveLength(1);
+      expect((entity1Products as any).data[0].sku).toBe('PROD001');
 
       const entity2Products = await productsService.findAll(1, 10, undefined, undefined, entityId2);
-      expect(entity2Products.data).toHaveLength(1);
-      expect(entity2Products.data[0].sku).toBe('PROD002');
+      expect((entity2Products as any).data).toHaveLength(1);
+      expect((entity2Products as any).data[0].sku).toBe('PROD002');
     });
   });
 });

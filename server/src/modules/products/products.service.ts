@@ -1,12 +1,16 @@
 import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { CacheService } from '../../common/cache/cache.service';
 import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import { Decimal } from '@prisma/client/runtime/library';
 
 @Injectable()
 export class ProductsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private cacheService: CacheService
+  ) {}
 
   /**
    * Genera un SKU único automáticamente
@@ -137,6 +141,15 @@ export class ProductsService {
   }
 
   async findAll(page = 1, limit = 10, search?: string, categoryId?: string, entityId?: string) {
+    // Crear clave de caché única
+    const cacheKey = `products:${entityId}:${page}:${limit}:${search || 'all'}:${categoryId || 'all'}`;
+    
+    // Intentar obtener del caché primero
+    const cached = await this.cacheService.get(cacheKey);
+    if (cached) {
+      return cached;
+    }
+
     const skip = (page - 1) * limit;
     
     const where: any = {
@@ -166,7 +179,7 @@ export class ProductsService {
       this.prisma.product.count({ where }),
     ]);
 
-    return {
+    const result = {
       data: products,
       meta: {
         total,
@@ -175,6 +188,12 @@ export class ProductsService {
         totalPages: Math.ceil(total / limit),
       },
     };
+
+    // Cachear resultado por 2 minutos (búsquedas) o 5 minutos (listas generales)
+    const ttl = search ? 2 * 60 * 1000 : 5 * 60 * 1000;
+    await this.cacheService.set(cacheKey, result, ttl);
+
+    return result;
   }
 
   async findOne(id: string, entityId?: string) {
@@ -267,7 +286,7 @@ export class ProductsService {
     const whereClause: any = {
       isActive: true,
       currentStock: {
-        lte: this.prisma.product.fields.minStock,
+        lt: this.prisma.product.fields.minStock,
       },
     };
 

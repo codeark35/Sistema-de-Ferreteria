@@ -60,47 +60,48 @@ const POS: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
   const [showFilters, setShowFilters] = useState(false);
 
-  // Cargar productos y categorías al iniciar
-  useEffect(() => {
-    const loadProductsAndCategories = async () => {
-      try {
-        setLoading(true);
-        
-        const [productsResponse, categoriesResponse] = await Promise.all([
-          apiService.getProducts({ limit: 100 }),
-          apiService.getCategories()
-        ]);
-        
-        // Usar la nueva estructura de respuesta {data: [], meta: {}}
-        if (productsResponse && productsResponse.data) {
-          const productsInStock = productsResponse.data.filter(product => 
-            product.isActive && Number(product.currentStock) > 0
-          );
-          setProducts(productsInStock);
-          setFilteredProducts(productsInStock);
-        } else {
-          setProducts([]);
-          setFilteredProducts([]);
-        }
-        
-        // Verificar que categoriesResponse sea un array antes de asignarlo
-        if (Array.isArray(categoriesResponse)) {
-          setCategories(categoriesResponse);
-        } else {
-          setCategories([]);
-        }
-        
-        setLoading(false);
-      } catch (error) {
-        console.error('❌ Error al cargar productos y categorías:', error);
-        setError('Error al cargar productos y categorías');
+  // Función para cargar productos y categorías
+  const loadProductsAndCategories = async () => {
+    try {
+      setLoading(true);
+      
+      const [productsResponse, categoriesResponse] = await Promise.all([
+        apiService.getProducts({ limit: 100 }),
+        apiService.getCategories()
+      ]);
+      
+      // Usar la nueva estructura de respuesta {data: [], meta: {}}
+      if (productsResponse && productsResponse.data) {
+        const productsInStock = productsResponse.data.filter(product => 
+          product.isActive && Number(product.currentStock) > 0
+        );
+        setProducts(productsInStock);
+        setFilteredProducts(productsInStock);
+      } else {
         setProducts([]);
         setFilteredProducts([]);
-        setCategories([]);
-        setLoading(false);
       }
-    };
-    
+      
+      // Verificar que categoriesResponse sea un array antes de asignarlo
+      if (Array.isArray(categoriesResponse)) {
+        setCategories(categoriesResponse);
+      } else {
+        setCategories([]);
+      }
+      
+      setLoading(false);
+    } catch (error) {
+      console.error('❌ Error al cargar productos y categorías:', error);
+      setError('Error al cargar productos y categorías');
+      setProducts([]);
+      setFilteredProducts([]);
+      setCategories([]);
+      setLoading(false);
+    }
+  };
+
+  // Cargar productos y categorías al iniciar
+  useEffect(() => {
     loadProductsAndCategories();
   }, []);
 
@@ -153,6 +154,30 @@ const POS: React.FC = () => {
     };
   };
 
+  // Función para extraer dimensiones del producto
+  const getProductDimensions = (product: Product) => {
+    // Buscar patrones como "x 2M", "x 3m", "x 4M", etc. en el nombre
+    const dimensionMatch = product.name.match(/x\s*(\d+(?:\.\d+)?)\s*(m|M|metro|metros)/i);
+    if (dimensionMatch) {
+      return {
+        dimension: parseFloat(dimensionMatch[1]),
+        unit: dimensionMatch[2].toLowerCase().startsWith('m') ? 'metro' : dimensionMatch[2]
+      };
+    }
+    return null;
+  };
+
+  // Función para calcular la cantidad real a descontar del stock
+  const calculateStockDeduction = (product: Product, cartQuantity: number) => {
+    const dimensions = getProductDimensions(product);
+    if (dimensions && (product.type === 'LENGTH' || product.unit === 'M')) {
+      // Para productos dimensionales, multiplicar por la dimensión
+      return cartQuantity * dimensions.dimension;
+    }
+    // Para productos normales, usar la cantidad directa
+    return cartQuantity;
+  };
+
   const handleAddToCart = (product: Product) => {
     if (!product || !product.id) {
       console.error('Producto inválido');
@@ -163,7 +188,22 @@ const POS: React.FC = () => {
     const existingItem = cartItems.find(item => item.productId === product.id);
     
     if (existingItem) {
-      // Aumentar cantidad si ya existe
+      // Calcular nueva cantidad y verificar stock disponible
+      const newCartQuantity = existingItem.quantity + 1;
+      const stockDeduction = calculateStockDeduction(product, newCartQuantity);
+      
+      if (stockDeduction > Number(product.currentStock)) {
+        const dimensions = getProductDimensions(product);
+        if (dimensions) {
+          alert(`Stock insuficiente. Disponible: ${product.currentStock} ${product.unit} 
+(${Math.floor(Number(product.currentStock) / dimensions.dimension)} unidades de ${dimensions.dimension}${product.unit})`);
+        } else {
+          alert(`Stock insuficiente. Disponible: ${product.currentStock} ${product.unit}`);
+        }
+        return;
+      }
+
+      // Aumentar cantidad si ya existe y hay stock suficiente
       const updatedCart = cartItems.map(item => {
         if (item.productId === product.id) {
           const newQuantity = item.quantity + 1;
@@ -175,6 +215,20 @@ const POS: React.FC = () => {
       
       setCartItems(updatedCart);
     } else {
+      // Verificar stock para nuevo producto
+      const stockDeduction = calculateStockDeduction(product, 1);
+      
+      if (stockDeduction > Number(product.currentStock)) {
+        const dimensions = getProductDimensions(product);
+        if (dimensions) {
+          alert(`Stock insuficiente. Disponible: ${product.currentStock} ${product.unit} 
+(${Math.floor(Number(product.currentStock) / dimensions.dimension)} unidades de ${dimensions.dimension}${product.unit})`);
+        } else {
+          alert(`Stock insuficiente. Disponible: ${product.currentStock} ${product.unit}`);
+        }
+        return;
+      }
+
       // Agregar nuevo producto al carrito
       const unitPrice = Number(product.retailPrice);
       const newItem: CartItem = {
@@ -196,6 +250,21 @@ const POS: React.FC = () => {
       const newCart = [...cartItems];
       newCart.splice(index, 1);
       setCartItems(newCart);
+      return;
+    }
+
+    // Verificar stock disponible para la nueva cantidad
+    const item = cartItems[index];
+    const stockDeduction = calculateStockDeduction(item.product, quantity);
+    
+    if (stockDeduction > Number(item.product.currentStock)) {
+      const dimensions = getProductDimensions(item.product);
+      if (dimensions) {
+        alert(`Stock insuficiente. Disponible: ${item.product.currentStock} ${item.product.unit} 
+(${Math.floor(Number(item.product.currentStock) / dimensions.dimension)} unidades de ${dimensions.dimension}${item.product.unit})`);
+      } else {
+        alert(`Stock insuficiente. Disponible: ${item.product.currentStock} ${item.product.unit}`);
+      }
       return;
     }
 
@@ -536,9 +605,10 @@ const POS: React.FC = () => {
         discount: 0, // Sin descuento por defecto
         items: cartItems.map(item => ({
           productId: item.productId,
-          quantity: item.quantity,
+          quantity: item.quantity, // Cantidad en unidades para facturación
           unitPrice: item.unitPrice,
-          discount: item.discount || 0
+          discount: item.discount || 0,
+          stockDeduction: calculateStockDeduction(item.product, item.quantity) // Cantidad real a descontar del stock
         })),
         notes: ''
       };
@@ -578,6 +648,11 @@ const POS: React.FC = () => {
       setCustomerName('Cliente Mostrador');
       setPaymentMethod('CASH');
       setSuccessMessage('¡Venta registrada correctamente! La factura se está imprimiendo...');
+      
+      // Refrescar la lista de productos para mostrar stock actualizado
+      setSuccessMessage('¡Venta registrada correctamente! Actualizando stock...');
+      await loadProductsAndCategories();
+      setSuccessMessage('¡Venta completada! Stock actualizado correctamente.');
       
       // Ocultar mensaje de éxito después de 3 segundos
       setTimeout(() => {
@@ -746,10 +821,20 @@ const POS: React.FC = () => {
                               <Badge className="bg-light text-dark border">{product.sku}</Badge>
                             </td>
                             <td className="py-3">
-                              <span className={`fw-medium ${Number(product.currentStock) <= Number(product.minStock) ? 'text-danger' : 'text-success'}`}>
+                              <span className={`fw-medium ${Number(product.currentStock) < Number(product.minStock) ? 'text-danger' : 'text-success'}`}>
                                 {product.currentStock} {product.unit}
                               </span>
-                              {Number(product.currentStock) <= Number(product.minStock) && (
+                              {(() => {
+                                const dimensions = getProductDimensions(product);
+                                if (dimensions) {
+                                  const availableUnits = Math.floor(Number(product.currentStock) / dimensions.dimension);
+                                  return (
+                                    <div><small className="text-muted">({availableUnits} unidades de {dimensions.dimension}{product.unit})</small></div>
+                                  );
+                                }
+                                return null;
+                              })()}
+                              {Number(product.currentStock) < Number(product.minStock) && (
                                 <div><small className="text-danger">⚠️ Stock bajo</small></div>
                               )}
                             </td>
@@ -816,9 +901,21 @@ const POS: React.FC = () => {
                               <div className="d-flex justify-content-between align-items-center mb-3">
                                 <div>
                                   <small className="text-muted d-block">Stock disponible</small>
-                                  <span className={`fw-medium ${Number(product.currentStock) <= Number(product.minStock) ? 'text-danger' : 'text-success'}`}>
+                                  <span className={`fw-medium ${Number(product.currentStock) < Number(product.minStock) ? 'text-danger' : 'text-success'}`}>
                                     {product.currentStock} {product.unit}
                                   </span>
+                                  {(() => {
+                                    const dimensions = getProductDimensions(product);
+                                    if (dimensions) {
+                                      const availableUnits = Math.floor(Number(product.currentStock) / dimensions.dimension);
+                                      return (
+                                        <small className="text-muted d-block">
+                                          ({availableUnits} unidades de {dimensions.dimension}{product.unit})
+                                        </small>
+                                      );
+                                    }
+                                    return null;
+                                  })()}
                                 </div>
                                 <div className="text-end">
                                   <small className="text-muted d-block">Precio</small>
@@ -910,7 +1007,19 @@ const POS: React.FC = () => {
                             <div className="d-flex justify-content-between align-items-start mb-2">
                               <div>
                                 <h6 className="mb-1 fw-medium">{item.product.name}</h6>
-                                <small className="text-muted">{item.product.sku}</small>
+                                <small className="text-muted d-block">{item.product.sku}</small>
+                                {(() => {
+                                  const dimensions = getProductDimensions(item.product);
+                                  if (dimensions) {
+                                    const totalStock = calculateStockDeduction(item.product, item.quantity);
+                                    return (
+                                      <small className="text-info d-block">
+                                        📏 {item.quantity} unidad{item.quantity !== 1 ? 'es' : ''} = {totalStock} {item.product.unit}
+                                      </small>
+                                    );
+                                  }
+                                  return null;
+                                })()}
                               </div>
                               <Button
                                 variant="outline-danger"

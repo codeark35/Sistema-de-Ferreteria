@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Param, Query, UseGuards, HttpException, HttpStatus } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { InventoryService } from './inventory.service';
 import { InventoryMovementQueryDto } from './dto/inventory-movement-query.dto';
@@ -9,7 +10,7 @@ import { InventoryAdjustmentDto } from './dto/inventory-adjustment.dto';
 
 @ApiTags('Inventario')
 @Controller('inventory')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RateLimitGuard)
 @ApiBearerAuth()
 export class InventoryController {
   constructor(private readonly inventoryService: InventoryService) {}
@@ -44,7 +45,9 @@ export class InventoryController {
   @ApiResponse({ status: 200, description: 'Valor del inventario obtenido exitosamente' })
   async getInventoryValue(@CurrentUser() user: any) {
     try {
-      return await this.inventoryService.getInventoryValue(user.entityId);
+      // Los administradores pueden ver inventario de todas las entidades
+      const entityId = user?.role === 'admin' ? undefined : user.entityId;
+      return await this.inventoryService.getInventoryValue(entityId);
     } catch (error) {
       throw new HttpException(
         {

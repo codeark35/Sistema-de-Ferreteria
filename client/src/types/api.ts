@@ -146,6 +146,7 @@ export interface Product {
   barcode?: string;
   name: string;
   description?: string;
+  technicalSpecs?: string;
   manufacturerCode?: string;
   type: 'UNIT' | 'WEIGHT' | 'LENGTH' | 'AREA' | 'VOLUME' | 'KIT';
   unit: string;
@@ -386,4 +387,24 @@ export interface ApiError {
   message: string;
   error?: string;
   statusCode: number;
+}
+
+// Tipos de Membresías
+export interface MembershipPlan {
+  id: string;
+  name: string;
+  duration: number;
+  durationType: 'DAYS' | 'MONTHS' | 'YEARS';
+  productLimit: number | null;
+  price: number;
+  features: string[];
+  isPopular?: boolean;
+}
+
+export interface UserMembership {
+  name: string;
+  expiresAt: string;
+  productLimit: number | null;
+  status: string;
+  daysRemaining: number;
 }

@@ -97,7 +97,7 @@ export class ReportsService {
         where: {
           ...whereClause,
           currentStock: {
-            lte: this.prisma.product.fields.minStock
+            lt: this.prisma.product.fields.minStock
           }
         },
         include: {

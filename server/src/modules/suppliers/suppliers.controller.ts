@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Param, Query, UseGuards, HttpException, HttpStatus, Put, Delete } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { SuppliersService } from './suppliers.service';
 import { SupplierQueryDto } from './dto/supplier-query.dto';
@@ -9,7 +10,7 @@ import { UpdateSupplierDto } from './dto/update-supplier.dto';
 
 @ApiTags('Proveedores')
 @Controller('suppliers')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RateLimitGuard)
 @ApiBearerAuth()
 export class SuppliersController {
   constructor(private readonly suppliersService: SuppliersService) {}
@@ -19,7 +20,9 @@ export class SuppliersController {
   @ApiResponse({ status: 200, description: 'Lista de proveedores obtenida exitosamente' })
   async findAll(@Query() query: SupplierQueryDto, @CurrentUser() user: any) {
     try {
-      return await this.suppliersService.findAll(query.page, query.limit, query.search, user.entityId);
+      // Los administradores pueden ver proveedores de todas las entidades
+      const entityId = user?.role === 'admin' ? undefined : user.entityId;
+      return await this.suppliersService.findAll(query.page, query.limit, query.search, entityId);
     } catch (error) {
       throw new HttpException(
         {
@@ -38,7 +41,9 @@ export class SuppliersController {
   @ApiResponse({ status: 404, description: 'Proveedor no encontrado' })
   async findOne(@Param('id') id: string, @CurrentUser() user: any) {
     try {
-      return await this.suppliersService.findOne(id, user.entityId);
+      // Los administradores pueden ver proveedores de todas las entidades
+      const entityId = user?.role === 'admin' ? undefined : user.entityId;
+      return await this.suppliersService.findOne(id, entityId);
     } catch (error) {
       if (error instanceof HttpException) {
         throw error;

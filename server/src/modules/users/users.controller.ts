@@ -17,11 +17,12 @@ import { UsersService } from './users.service';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { AdminGuard } from '../auth/guards/admin.guard';
 
 @ApiTags('users')
 @ApiBearerAuth()
-@UseGuards(JwtAuthGuard, AdminGuard)
+@UseGuards(JwtAuthGuard, RateLimitGuard, AdminGuard)
 @Controller('users')
 export class UsersController {
   constructor(private readonly usersService: UsersService) {}
@@ -65,7 +66,8 @@ export class UsersController {
   @ApiResponse({ status: 200, description: 'Usuario obtenido exitosamente.' })
   @ApiResponse({ status: 404, description: 'Usuario no encontrado.' })
   async findOne(@Param('id') id: string, @Request() req) {
-    const entityId = req.user.entityId;
+    // Los administradores pueden ver usuarios de todas las entidades
+    const entityId = req.user.role === 'admin' ? undefined : req.user.entityId;
     return this.usersService.findOne(id, entityId);
   }
 
@@ -79,7 +81,8 @@ export class UsersController {
     @Body() updateUserDto: UpdateUserDto,
     @Request() req,
   ) {
-    const entityId = req.user.entityId;
+    // Los administradores pueden actualizar usuarios de todas las entidades
+    const entityId = req.user.role === 'admin' ? undefined : req.user.entityId;
     return this.usersService.update(id, updateUserDto, entityId);
   }
 
@@ -89,7 +92,8 @@ export class UsersController {
   @ApiResponse({ status: 204, description: 'Usuario eliminado exitosamente.' })
   @ApiResponse({ status: 404, description: 'Usuario no encontrado.' })
   async remove(@Param('id') id: string, @Request() req) {
-    const entityId = req.user.entityId;
+    // Los administradores pueden eliminar usuarios de todas las entidades
+    const entityId = req.user.role === 'admin' ? undefined : req.user.entityId;
     await this.usersService.remove(id, entityId);
   }
 
@@ -102,7 +106,8 @@ export class UsersController {
     @Body('newPassword') newPassword: string,
     @Request() req,
   ) {
-    const entityId = req.user.entityId;
+    // Los administradores pueden resetear contraseñas de usuarios de todas las entidades
+    const entityId = req.user.role === 'admin' ? undefined : req.user.entityId;
     return this.usersService.resetPassword(id, newPassword, entityId);
   }
 }

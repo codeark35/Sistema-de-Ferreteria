@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Body, Param, Query, UseGuards, HttpException, HttpStatus, Put } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { RateLimitGuard } from '../../common/guards/rate-limit.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { SalesService } from './sales.service';
 import { SaleQueryDto } from './dto/sale-query.dto';
@@ -9,7 +10,7 @@ import { UpdateSaleStatusDto } from './dto/update-sale-status.dto';
 
 @ApiTags('Ventas')
 @Controller('sales')
-@UseGuards(JwtAuthGuard)
+@UseGuards(JwtAuthGuard, RateLimitGuard)
 @ApiBearerAuth()
 export class SalesController {
   constructor(private readonly salesService: SalesService) {}
@@ -25,7 +26,8 @@ export class SalesController {
         query.startDate,
         query.endDate,
         query.customerId,
-        user.entityId
+        // Los administradores pueden ver ventas de todas las entidades
+        user?.role === 'admin' ? undefined : user.entityId
       );
     } catch (error) {
       throw new HttpException(

@@ -110,9 +110,12 @@ export class SalesService {
           throw new BadRequestException(`Producto con ID ${item.productId} no encontrado`);
         }
 
-        if (Number(product.currentStock) < item.quantity) {
+        // Usar stockDeduction si está disponible, sino usar quantity
+        const stockToDeduct = item.stockDeduction || item.quantity;
+        
+        if (Number(product.currentStock) < stockToDeduct) {
           throw new BadRequestException(
-            `Stock insuficiente para el producto ${product.name}. Disponible: ${product.currentStock}, Solicitado: ${item.quantity}`,
+            `Stock insuficiente para el producto ${product.name}. Disponible: ${product.currentStock}, Solicitado: ${stockToDeduct}`,
           );
         }
       }
@@ -181,11 +184,14 @@ export class SalesService {
 
         // 2. Actualizar el stock de los productos
         for (const item of createSaleDto.items) {
+          // Usar stockDeduction si está disponible, sino usar quantity
+          const realStockDeduction = item.stockDeduction || item.quantity;
+          
           await prisma.product.update({
             where: { id: item.productId },
             data: {
               currentStock: {
-                decrement: item.quantity,
+                decrement: realStockDeduction,
               },
             },
           });
@@ -195,9 +201,9 @@ export class SalesService {
             data: {
               productId: item.productId,
               type: 'SALE',
-              quantity: -item.quantity, // Negativo porque es una salida
+              quantity: -realStockDeduction, // Negativo porque es una salida (cantidad real descontada)
               reference: `Venta #${sale.number}`,
-              description: `Venta #${sale.number}`,
+              description: `Venta #${sale.number} - ${item.quantity} unidad${item.quantity !== 1 ? 'es' : ''}${item.stockDeduction ? ` (${realStockDeduction} metros descontados)` : ''}`,
             },
           });
         }

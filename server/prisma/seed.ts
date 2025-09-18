@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { PrismaClient, MembershipPlanType, BillingPeriod } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -243,7 +243,7 @@ async function main() {
       maxStock: 50,
       isActive: true,
       isTaxable: true,
-      taxRate: 21.00,
+      taxRate: 10.00,
       categoryId: categoriesData.find(c => c.name === 'Herramientas')?.id || '',
       brandId: brandsData.find(b => b.name === 'Stanley')?.id,
       locationId: locationsData.find(l => l.name === 'A1-01')?.id,
@@ -262,7 +262,7 @@ async function main() {
       maxStock: 80,
       isActive: true,
       isTaxable: true,
-      taxRate: 21.00,
+      taxRate: 10.00,
       categoryId: categoriesData.find(c => c.name === 'Herramientas')?.id || '',
       brandId: brandsData.find(b => b.name === 'Stanley')?.id,
       locationId: locationsData.find(l => l.name === 'A1-02')?.id,
@@ -281,7 +281,7 @@ async function main() {
       maxStock: 200,
       isActive: true,
       isTaxable: true,
-      taxRate: 21.00,
+      taxRate: 10.00,
       weight: 50.00,
       categoryId: categoriesData.find(c => c.name === 'Materiales de Construcción')?.id || '',
       locationId: locationsData.find(l => l.name === 'DEPOSITO')?.id,
@@ -300,7 +300,7 @@ async function main() {
       maxStock: 60,
       isActive: true,
       isTaxable: true,
-      taxRate: 21.00,
+      taxRate: 10.00,
       categoryId: categoriesData.find(c => c.name === 'Fontanería')?.id || '',
       brandId: brandsData.find(b => b.name === 'Tigre')?.id,
       locationId: locationsData.find(l => l.name === 'B1-01')?.id,
@@ -319,7 +319,7 @@ async function main() {
       maxStock: 500,
       isActive: true,
       isTaxable: true,
-      taxRate: 21.00,
+      taxRate: 10.00,
       categoryId: categoriesData.find(c => c.name === 'Electricidad')?.id || '',
       locationId: locationsData.find(l => l.name === 'B1-02')?.id,
     },
@@ -337,7 +337,7 @@ async function main() {
       maxStock: 30,
       isActive: true,
       isTaxable: true,
-      taxRate: 21.00,
+      taxRate: 10.00,
       categoryId: categoriesData.find(c => c.name === 'Ferretería General')?.id || '',
       locationId: locationsData.find(l => l.name === 'A2-01')?.id,
     },
@@ -359,6 +359,125 @@ async function main() {
   }
 
   console.log('✅ Productos de ejemplo creados');
+
+  // Crear planes de membresía
+  const membershipPlans = [
+    {
+      name: 'Demo',
+      description: 'Plan de prueba gratuito con funcionalidades limitadas',
+      type: MembershipPlanType.BASIC,
+      price: 0.00,
+      billingPeriod: BillingPeriod.MONTHLY,
+      durationDays: 7,
+      maxProducts: 10,
+      maxMonthlySales: 50,
+      hasAdvancedReports: false,
+      hasPrioritySupport: false,
+      hasApiAccess: false,
+      hasMultiStore: false,
+      customFeatures: {
+        products: 10,
+        sales: true,
+        inventory: true,
+        reports: false,
+        support: 'email'
+      },
+      color: '#6B7280',
+      icon: 'demo'
+    },
+    {
+      name: 'Básico',
+      description: 'Plan básico para pequeñas ferreterías',
+      type: MembershipPlanType.BASIC,
+      price: 29.99,
+      billingPeriod: BillingPeriod.MONTHLY,
+      durationDays: 30,
+      maxProducts: 100,
+      maxMonthlySales: 500,
+      hasAdvancedReports: true,
+      hasPrioritySupport: false,
+      hasApiAccess: false,
+      hasMultiStore: false,
+      customFeatures: {
+        products: 100,
+        sales: true,
+        inventory: true,
+        reports: true,
+        support: 'email'
+      },
+      annualDiscount: 15.00,
+      color: '#3B82F6',
+      icon: 'basic'
+    },
+    {
+      name: 'Profesional',
+      description: 'Plan profesional para ferreterías medianas',
+      type: MembershipPlanType.PREMIUM,
+      price: 79.99,
+      billingPeriod: BillingPeriod.MONTHLY,
+      durationDays: 30,
+      maxProducts: 500,
+      maxMonthlySales: 2000,
+      hasAdvancedReports: true,
+      hasPrioritySupport: true,
+      hasApiAccess: true,
+      hasMultiStore: false,
+      customFeatures: {
+        products: 500,
+        sales: true,
+        inventory: true,
+        reports: true,
+        analytics: true,
+        support: 'priority'
+      },
+      annualDiscount: 20.00,
+      isFeatured: true,
+      color: '#10B981',
+      icon: 'professional'
+    },
+    {
+      name: 'Empresarial',
+      description: 'Plan empresarial sin límites para grandes ferreterías',
+      type: MembershipPlanType.ENTERPRISE,
+      price: 149.99,
+      billingPeriod: BillingPeriod.MONTHLY,
+      durationDays: 30,
+      maxProducts: null, // Sin límite
+      maxMonthlySales: null, // Sin límite
+      hasAdvancedReports: true,
+      hasPrioritySupport: true,
+      hasApiAccess: true,
+      hasMultiStore: true,
+      customFeatures: {
+        products: 'unlimited',
+        sales: true,
+        inventory: true,
+        reports: true,
+        analytics: true,
+        multiLocation: true,
+        support: 'phone'
+      },
+      annualDiscount: 25.00,
+      color: '#8B5CF6',
+      icon: 'enterprise'
+    }
+  ];
+
+  console.log('🔑 Creando planes de membresía...');
+  for (const plan of membershipPlans) {
+    try {
+      await prisma.membershipPlan.upsert({
+        where: { name: plan.name },
+        update: {},
+        create: plan,
+      });
+      console.log(`✅ Plan de membresía "${plan.name}" creado`);
+    } catch (error) {
+      console.error(`Error creando plan ${plan.name}:`, error);
+    }
+  }
+
+  console.log('✅ Planes de membresía creados');
 
   console.log('🎉 Seeding completado exitosamente!');
 }

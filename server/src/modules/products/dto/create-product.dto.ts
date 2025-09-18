@@ -22,6 +22,11 @@ export class CreateProductDto {
   @IsString()
   description?: string;
 
+  @ApiProperty({ example: 'Material: Acero forjado, Mango: Madera de hickory, Norma: ISO 9001', required: false })
+  @IsOptional()
+  @IsString()
+  technicalSpecs?: string;
+
   @ApiProperty({ example: 'MFG-001', required: false })
   @IsOptional()
   @IsString()

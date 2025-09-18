@@ -19,10 +19,12 @@ import type {
   CreateUserDto,
   UpdateUserDto,
   CreateEntityDto,
-  UpdateEntityDto
+  UpdateEntityDto,
+  MembershipPlan,
+  UserMembership
 } from '../types/api';
 
-const API_BASE_URL = 'http://127.0.0.1:8080';
+const API_BASE_URL = 'http://127.0.0.1:3080';
 
 // Interfaces para respuestas de API
 interface ProductCreateDTO {
@@ -159,7 +161,7 @@ class ApiService {
 
   // Método genérico para realizar peticiones
   private async request<T>(
-    method: 'get' | 'post' | 'put' | 'delete',
+    method: 'get' | 'post' | 'put' | 'patch' | 'delete',
     url: string,
     data?: Record<string, unknown>
   ): Promise<T> {
@@ -169,8 +171,8 @@ class ApiService {
     } catch (error) {
       const axiosError = error as Error & { response?: { status?: number, data?: { message?: string } } };
       
-      // Si es un 404, devolvemos un valor vacío en lugar de lanzar un error (array vacío o null)
-      if (axiosError.response?.status === 404) {
+      // Solo devolvemos array vacío para métodos GET con 404
+      if (axiosError.response?.status === 404 && method === 'get') {
         console.warn(`Recurso no encontrado: ${url}`);
         return ([] as unknown) as T;
       }
@@ -209,15 +211,38 @@ class ApiService {
   }
 
   async updateUser(id: string, data: UpdateUserDto): Promise<User> {
-    return this.request<User>('put', `/users/${id}`, data as unknown as Record<string, unknown>);
+    return this.request<User>('patch', `/users/${id}`, data as unknown as Record<string, unknown>);
   }
 
   async deleteUser(id: string): Promise<void> {
-    return this.request<void>('delete', `/users/${id}`);
+    try {
+      await this.request<void>('delete', `/users/${id}`);
+    } catch (error) {
+      const axiosError = error as Error & { response?: { status?: number, data?: { message?: string } } };
+      
+      if (axiosError.response?.status === 404) {
+        throw new Error('Usuario no encontrado');
+      } else if (axiosError.response?.status === 403) {
+        throw new Error('No tienes permisos para eliminar este usuario');
+      } else if (axiosError.response?.status === 400) {
+        throw new Error('No se puede eliminar el usuario. Puede tener datos relacionados');
+      }
+      
+      throw new Error('Error al eliminar el usuario');
+    }
   }
 
   async resetUserPassword(id: string, newPassword: string): Promise<void> {
     return this.request<void>('post', `/users/${id}/reset-password`, { password: newPassword });
+  }
+
+  // Métodos de Membresías
+  async getMembershipPlans(): Promise<MembershipPlan[]> {
+    return this.request<MembershipPlan[]>('get', '/memberships/plans');
+  }
+
+  async getCurrentMembership(): Promise<UserMembership | null> {
+    return this.request<UserMembership | null>('get', '/memberships/current');
   }
 
   // Métodos para obtener roles disponibles

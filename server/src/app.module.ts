@@ -1,7 +1,12 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
+import { APP_INTERCEPTOR } from '@nestjs/core';
 import { PrismaModule } from './common/prisma/prisma.module';
+import { CacheModule } from './common/cache/cache.module';
+import { SecurityInterceptor } from './common/interceptors/security.interceptor';
+import { SecurityLoggerService } from './common/security/security-logger.service';
+import { ValidationService } from './common/validation/validation.service';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { EntitiesModule } from './modules/entities/entities.module';
@@ -16,6 +21,7 @@ import { PurchasesModule } from './modules/purchases/purchases.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { PromotionsModule } from './modules/promotions/promotions.module';
+import { MembershipsModule } from './modules/memberships/memberships.module';
 
 @Module({
   imports: [
@@ -24,6 +30,7 @@ import { PromotionsModule } from './modules/promotions/promotions.module';
     }),
     ScheduleModule.forRoot(),
     PrismaModule,
+    CacheModule,
     AuthModule,
     EntitiesModule,
     UsersModule,
@@ -38,6 +45,15 @@ import { PromotionsModule } from './modules/promotions/promotions.module';
     InventoryModule,
     ReportsModule,
     PromotionsModule,
+    MembershipsModule,
+  ],
+  providers: [
+    SecurityLoggerService,
+    ValidationService,
+    {
+      provide: APP_INTERCEPTOR,
+      useClass: SecurityInterceptor,
+    },
   ],
 })
 export class AppModule {}

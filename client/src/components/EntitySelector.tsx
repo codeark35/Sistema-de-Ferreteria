@@ -81,7 +81,9 @@ export const EntitySelector: React.FC<EntitySelectorProps> = ({
         <option value="">Seleccionar entidad</option>
         {entities.map((entity) => (
           <option key={entity.id} value={entity.id}>
-            {entity.name}
+            {entity.businessName && entity.businessName !== entity.name 
+              ? `${entity.businessName} - ${entity.name}` 
+              : entity.name}
           </option>
         ))}
       </select>
