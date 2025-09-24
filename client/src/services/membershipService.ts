@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE_URL = 'http://127.0.0.1:3080';
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:3080';
 
 // Crear instancia de axios con configuración base
 const api = axios.create({
@@ -252,6 +252,17 @@ class MembershipService {
     groupBy?: 'day' | 'week' | 'month';
   }): Promise<any> {
     const response = await api.get('/admin/memberships/analytics/advanced', { params });
+    return response.data;
+  }
+
+  // Obtener usuarios con sus membresías
+  async getUsersWithMemberships(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    status?: string;
+  }): Promise<PaginatedMemberships> {
+    const response = await api.get('/admin/memberships/users', { params });
     return response.data;
   }
 

@@ -67,9 +67,10 @@ export const AdminPanel: React.FC = () => {
   useEffect(() => {
     if (activeTab === 'users') {
       loadUsers();
-    } else {
+    } else if (activeTab === 'entities') {
       loadEntities();
     }
+    // No cargar datos para 'memberships' ya que MembershipManagement maneja su propio estado
   }, [activeTab, loadUsers, loadEntities]);
 
   // Mostrar el panel si el usuario es administrador o manager

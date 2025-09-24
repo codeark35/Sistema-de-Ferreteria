@@ -66,10 +66,14 @@ export class MembershipsService {
     switch (membershipName) {
       case 'Demo':
         return [
-          `Hasta ${productLimit} productos`,
-          'Acceso por 7 días',
-          'Funciones básicas',
-          'Soporte limitado'
+          'Productos ilimitados',
+          'Acceso por 30 días',
+          'Todas las funcionalidades',
+          'Soporte 24/7',
+          'Reportes personalizados',
+          'Múltiples sucursales',
+          'API completa',
+          'Backup en tiempo real'
         ];
       
       case 'Básico':

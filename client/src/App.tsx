@@ -24,6 +24,7 @@ import Reports from './pages/Reports';
 import CategoriesManagement from './pages/CategoriesManagement';
 import BrandsManagement from './pages/BrandsManagement';
 import MembershipUpgrade from './pages/MembershipUpgrade';
+import MembershipsPage from './pages/MembershipsPage';
 import AdminDashboard from './components/admin/AdminDashboard';
 
 // Componente para rutas protegidas
@@ -153,6 +154,14 @@ function App() {
                 element={
                   <AdminRoute>
                     <AdminDashboard />
+                  </AdminRoute>
+                } 
+              />
+              <Route 
+                path="admin/memberships" 
+                element={
+                  <AdminRoute>
+                    <MembershipsPage />
                   </AdminRoute>
                 } 
               />

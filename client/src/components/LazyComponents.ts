@@ -14,8 +14,6 @@ export const MembershipUpgrade = lazy(() => import('../pages/MembershipUpgrade')
 
 // Componentes pesados
 export const ProductUploadForm = lazy(() => import('../components/forms/ProductUploadForm'));
-export const MembershipAnalytics = lazy(() => import('../components/MembershipAnalytics'));
-export const ConversionReports = lazy(() => import('../components/ConversionReports'));
 export const NotificationCenter = lazy(() => import('../components/NotificationCenter'));
 
 // Componentes de formularios
@@ -38,8 +36,6 @@ export default {
   Settings,
   MembershipUpgrade,
   ProductUploadForm,
-  MembershipAnalytics,
-  ConversionReports,
   NotificationCenter,
   CategoryForm,
   BrandForm,
