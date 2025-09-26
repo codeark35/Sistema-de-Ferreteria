@@ -6,13 +6,13 @@ import MembershipManagement from '../components/MembershipManagement';
 import membershipService from '../services/membershipService';
 import type { 
   MembershipPlan, 
-  MembershipAnalytics,
-  CreatePlanDto 
-} from '../services/membershipService';
+  AnalyticsData,
+  CreatePlanData 
+} from '../types/membership';
 
 // Componente para el dashboard de membresías con datos reales
 const MembershipDashboard: React.FC = () => {
-  const [analytics, setAnalytics] = useState<MembershipAnalytics | null>(null);
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -359,12 +359,12 @@ const MembershipPlans: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [editingPlan, setEditingPlan] = useState<MembershipPlan | null>(null);
-  const [planFormData, setPlanFormData] = useState<CreatePlanDto>({
+  const [planFormData, setPlanFormData] = useState<CreatePlanData>({
     name: '',
     description: '',
     type: 'BASIC',
     price: 0,
-    billingPeriod: 'monthly',
+    billingPeriod: 'MONTHLY',
     durationDays: 30,
     maxUsers: 1,
     maxProducts: 100,
@@ -408,12 +408,37 @@ const MembershipPlans: React.FC = () => {
 
   const handleEditPlan = (plan: MembershipPlan) => {
     setEditingPlan(plan);
+    
+    // Mapear el billingPeriod para asegurar compatibilidad
+    let mappedBillingPeriod = plan.billingPeriod;
+    if (typeof mappedBillingPeriod === 'string') {
+      const periodMap: { [key: string]: string } = {
+        'MENSUAL': 'MONTHLY',
+        'TRIMESTRAL': 'QUARTERLY', 
+        'ANUAL': 'YEARLY',
+        'yearly': 'YEARLY',
+        'monthly': 'MONTHLY',
+        'quarterly': 'QUARTERLY',
+        'lifetime': 'LIFETIME',
+        'YEARLY': 'YEARLY',
+        'MONTHLY': 'MONTHLY',
+        'QUARTERLY': 'QUARTERLY',
+        'LIFETIME': 'LIFETIME'
+      };
+      
+      mappedBillingPeriod = (periodMap[mappedBillingPeriod] || 'MONTHLY') as 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'LIFETIME';
+    } else {
+      mappedBillingPeriod = 'MONTHLY';
+    }
+
+    console.log('Editing plan - Original billingPeriod:', plan.billingPeriod, 'Mapped:', mappedBillingPeriod);
+    
     setPlanFormData({
       name: plan.name,
       description: plan.description || '',
       type: plan.type,
-      price: plan.price,
-      billingPeriod: plan.billingPeriod,
+      price: typeof plan.price === 'number' ? plan.price : 0,
+      billingPeriod: mappedBillingPeriod,
       durationDays: plan.durationDays,
       maxUsers: plan.maxUsers,
       maxProducts: plan.maxProducts,
@@ -435,7 +460,7 @@ const MembershipPlans: React.FC = () => {
       description: '',
       type: 'BASIC',
       price: 0,
-      billingPeriod: 'monthly',
+      billingPeriod: 'MONTHLY',
       durationDays: 30,
       maxUsers: 1,
       maxProducts: 100,
@@ -452,18 +477,48 @@ const MembershipPlans: React.FC = () => {
   const handleSavePlan = async () => {
     try {
       setSavingPlan(true);
+      
+      console.log('Raw planFormData before processing:', planFormData);
+      
+      // Validar que billingPeriod tenga un valor válido
+      const validBillingPeriods = ['MONTHLY', 'QUARTERLY', 'YEARLY', 'LIFETIME'];
+      if (!validBillingPeriods.includes(planFormData.billingPeriod)) {
+        toast.error(`Período de facturación inválido: ${planFormData.billingPeriod}. Debe ser uno de: ${validBillingPeriods.join(', ')}`);
+        return;
+      }
+
+      // Validar que el precio sea un número válido
+      console.log('Price validation - original value:', planFormData.price, 'type:', typeof planFormData.price);
+      const price = typeof planFormData.price === 'number' ? planFormData.price : parseFloat(String(planFormData.price));
+      console.log('Price validation - parsed value:', price, 'isNaN:', isNaN(price), 'less than 0:', price < 0);
+      
+      if (isNaN(price) || price < 0) {
+        toast.error(`Precio inválido: ${planFormData.price}. Debe ser un número mayor o igual a 0.`);
+        return;
+      }
+
+      // Crear el objeto con los valores limpios
+      const cleanFormData = {
+        ...planFormData,
+        price: price
+      };
+
+      console.log('Saving plan with clean data:', cleanFormData);
+      console.log('Clean data stringified:', JSON.stringify(cleanFormData));
+
       if (editingPlan) {
-        await membershipService.updatePlan(editingPlan.id, planFormData);
+        await membershipService.updatePlan(editingPlan.id, cleanFormData);
         toast.success('Plan actualizado correctamente');
       } else {
-        await membershipService.createPlan(planFormData);
+        await membershipService.createPlan(cleanFormData);
         toast.success('Plan creado correctamente');
       }
       await loadPlans();
       setShowPlanModal(false);
     } catch (err) {
       console.error('Error saving plan:', err);
-      toast.error('Error al guardar el plan');
+      const errorMessage = err instanceof Error ? err.message : 'Error desconocido';
+      toast.error('Error al guardar el plan: ' + errorMessage);
     } finally {
       setSavingPlan(false);
     }
@@ -596,7 +651,10 @@ const MembershipPlans: React.FC = () => {
                           ${plan.price}
                         </div>
                         <div className="text-muted small">
-                          por {plan.billingPeriod === 'monthly' ? 'mes' : 'año'}
+                          por {plan.billingPeriod === 'MONTHLY' ? 'mes' : 
+                               plan.billingPeriod === 'QUARTERLY' ? 'trimestre' :
+                               plan.billingPeriod === 'YEARLY' ? 'año' :
+                               plan.billingPeriod === 'LIFETIME' ? 'vida' : 'período'}
                         </div>
                       </div>
                       
@@ -758,7 +816,12 @@ const MembershipPlans: React.FC = () => {
                       min="0"
                       step="0.01"
                       value={planFormData.price}
-                      onChange={(e) => setPlanFormData({...planFormData, price: parseFloat(e.target.value) || 0})}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        const numValue = value === '' ? 0 : parseFloat(value);
+                        const validValue = isNaN(numValue) ? 0 : Math.max(0, numValue);
+                        setPlanFormData({...planFormData, price: validValue});
+                      }}
                     />
                   </InputGroup>
                 </Form.Group>
@@ -770,8 +833,10 @@ const MembershipPlans: React.FC = () => {
                     value={planFormData.billingPeriod}
                     onChange={(e) => setPlanFormData({...planFormData, billingPeriod: e.target.value})}
                   >
-                    <option value="monthly">Mensual</option>
-                    <option value="yearly">Anual</option>
+                    <option value="MONTHLY">Mensual</option>
+                    <option value="QUARTERLY">Trimestral</option>
+                    <option value="YEARLY">Anual</option>
+                    <option value="LIFETIME">De por vida</option>
                   </Form.Select>
                 </Form.Group>
               </Col>
@@ -896,7 +961,7 @@ const MembershipPlans: React.FC = () => {
 // Componente para analytics mejorado
 const MembershipAnalytics: React.FC = () => {
   const [plans, setPlans] = useState<MembershipPlan[]>([]);
-  const [analytics, setAnalytics] = useState<MembershipAnalytics | null>(null);
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {

@@ -633,6 +633,40 @@ export class MembershipAdminService {
     });
   }
 
+  async cancelMembership(
+    membershipId: number, 
+    cancelDto?: { reason?: string; refundAmount?: number; adminNotes?: string }
+  ) {
+    const membership = await this.prisma.membership.findUnique({
+      where: { id: membershipId },
+      include: { plan: true, user: true }
+    });
+
+    if (!membership) {
+      throw new NotFoundException('Membresía no encontrada');
+    }
+
+    if (membership.status === MembershipStatus.CANCELLED) {
+      throw new BadRequestException('La membresía ya está cancelada');
+    }
+
+    // Actualizar el estado de la membresía a cancelada
+    const updatedMembership = await this.prisma.membership.update({
+      where: { id: membershipId },
+      data: { 
+        status: MembershipStatus.CANCELLED, 
+        updatedAt: new Date(),
+        adminNotes: cancelDto?.adminNotes || membership.adminNotes
+      },
+      include: { plan: true, user: true }
+    });
+
+    // Opcional: Registrar en audit log
+    // await this.logAuditEvent('MEMBERSHIP_CANCELLED', membershipId, cancelDto);
+
+    return updatedMembership;
+  }
+
   async getRevenueAnalytics(query: MembershipAnalyticsDto) {
     return this.getMembershipAnalytics(query);
   }

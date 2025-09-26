@@ -87,6 +87,7 @@ interface MembershipPlan {
   isFeatured: boolean;
   color?: string;
   icon?: string;
+  annualDiscount?: number;
 }
 
 interface Membership {
@@ -151,6 +152,63 @@ const MembershipAdminPanel: React.FC = () => {
     loadData();
   }, [loadData]);
 
+  // useEffect para inicializar el formulario cuando se edita un plan
+  useEffect(() => {
+    if (editingPlan) {
+      console.log('Raw editingPlan data:', editingPlan);
+      
+      // Mapear el billingPeriod para asegurar compatibilidad
+      let mappedBillingPeriod = editingPlan.billingPeriod;
+      
+      // Si viene algo diferente, mapearlo a los valores correctos
+      if (typeof mappedBillingPeriod === 'string') {
+        const periodMap: { [key: string]: string } = {
+          'MENSUAL': 'MONTHLY',
+          'TRIMESTRAL': 'QUARTERLY', 
+          'ANUAL': 'YEARLY',
+          'YEARLY': 'YEARLY',
+          'MONTHLY': 'MONTHLY',
+          'QUARTERLY': 'QUARTERLY',
+          'LIFETIME': 'LIFETIME',
+          'DE_POR_VIDA': 'LIFETIME'
+        };
+        
+        mappedBillingPeriod = periodMap[mappedBillingPeriod.toUpperCase()] || 'MONTHLY';
+      } else {
+        mappedBillingPeriod = 'MONTHLY';
+      }
+      
+      // Crear un objeto con solo los campos que necesita el formulario
+      const formValues = {
+        name: editingPlan.name || '',
+        description: editingPlan.description || '',
+        type: editingPlan.type || 'BASIC',
+        price: typeof editingPlan.price === 'number' ? editingPlan.price : 0,
+        billingPeriod: mappedBillingPeriod,
+        durationDays: editingPlan.durationDays || 0,
+        maxUsers: editingPlan.maxUsers,
+        maxProducts: editingPlan.maxProducts,
+        maxMonthlySales: editingPlan.maxMonthlySales,
+        hasAdvancedReports: editingPlan.hasAdvancedReports || false,
+        hasPrioritySupport: editingPlan.hasPrioritySupport || false,
+        hasApiAccess: editingPlan.hasApiAccess || false,
+        hasMultiStore: editingPlan.hasMultiStore || false,
+        isActive: editingPlan.isActive !== undefined ? editingPlan.isActive : true,
+        isFeatured: editingPlan.isFeatured || false,
+        color: editingPlan.color,
+        icon: editingPlan.icon,
+        annualDiscount: editingPlan.annualDiscount
+      };
+
+      console.log('Setting form values for editing plan:', formValues);
+      console.log('Original billingPeriod:', editingPlan.billingPeriod);
+      console.log('Mapped billingPeriod:', mappedBillingPeriod);
+      console.log('price value and type:', formValues.price, typeof formValues.price);
+      
+      form.setFieldsValue(formValues);
+    }
+  }, [editingPlan, form]);
+
 
 
   const loadPlans = async () => {
@@ -196,14 +254,41 @@ const MembershipAdminPanel: React.FC = () => {
     if (!editingPlan) return;
 
     try {
-      await membershipService.updatePlan(editingPlan.id, values);
+      console.log('Updating plan with values:', values);
+      console.log('editingPlan.id:', editingPlan.id);
+      
+      // Validar que billingPeriod tenga un valor válido
+      const validBillingPeriods = ['MONTHLY', 'QUARTERLY', 'YEARLY', 'LIFETIME'];
+      if (!validBillingPeriods.includes(values.billingPeriod)) {
+        message.error(`Período de facturación inválido: ${values.billingPeriod}. Debe ser uno de: ${validBillingPeriods.join(', ')}`);
+        return;
+      }
+
+      // Validar que el precio sea un número válido
+      const price = typeof values.price === 'number' ? values.price : parseFloat(String(values.price));
+      if (isNaN(price) || price < 0) {
+        message.error(`Precio inválido: ${values.price}. Debe ser un número mayor o igual a 0.`);
+        return;
+      }
+
+      // Crear el objeto con los valores limpios
+      const cleanValues = {
+        ...values,
+        price: price
+      };
+
+      console.log('Clean values to send:', cleanValues);
+
+      await membershipService.updatePlan(editingPlan.id, cleanValues);
       message.success('Plan actualizado exitosamente');
       setPlanModalVisible(false);
       setEditingPlan(null);
       form.resetFields();
       loadPlans();
-    } catch {
-      message.error('Error actualizando plan');
+    } catch (error) {
+      console.error('Error updating plan:', error);
+      const errorMessage = error instanceof Error ? error.message : 'Error desconocido';
+      message.error('Error actualizando plan: ' + errorMessage);
     }
   };
 
@@ -329,7 +414,6 @@ const MembershipAdminPanel: React.FC = () => {
               size="small"
               onClick={() => {
                 setEditingPlan(record);
-                form.setFieldsValue(record);
                 setPlanModalVisible(true);
               }}
             />

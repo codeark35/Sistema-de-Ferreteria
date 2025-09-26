@@ -146,6 +146,16 @@ export class MembershipAdminController {
     return this.membershipAdminService.revokeMembership(userId);
   }
 
+  @Post(':membershipId/cancel')
+  @ApiOperation({ summary: 'Cancelar membresía específica' })
+  @ApiResponse({ status: 200, description: 'Membresía cancelada exitosamente' })
+  async cancelMembership(
+    @Param('membershipId', ParseIntPipe) membershipId: number,
+    @Body() cancelDto?: { reason?: string; refundAmount?: number; adminNotes?: string }
+  ) {
+    return this.membershipAdminService.cancelMembership(membershipId, cancelDto);
+  }
+
   // ============= ANALYTICS Y REPORTES =============
 
   @Get('analytics/overview')

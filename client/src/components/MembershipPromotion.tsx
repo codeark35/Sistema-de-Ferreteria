@@ -3,25 +3,10 @@ import { Card, Button, Badge, Row, Col, Modal } from 'react-bootstrap';
 import { Crown, Zap, Star, ArrowRight, Check, Clock } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
-
-interface MembershipPlan {
-  id: string;
-  name: string;
-  duration: number;
-  durationType: 'DAYS' | 'MONTHS' | 'YEARS';
-  productLimit: number | null;
-  price: number;
-  features: string[];
-  isPopular?: boolean;
-  isCurrentPlan?: boolean;
-}
+import type { MembershipPlan, UserMembership } from '../types/membership';
 
 interface MembershipPromotionProps {
-  currentMembership?: {
-    name: string;
-    expiresAt: string;
-    productLimit: number | null;
-  };
+  currentMembership?: UserMembership;
   onUpgrade?: (planId: string) => void;
   showAsModal?: boolean;
   onClose?: () => void;
@@ -29,12 +14,22 @@ interface MembershipPromotionProps {
 
 const SAMPLE_PLANS: MembershipPlan[] = [
   {
-    id: 'basic',
+    id: 1,
     name: 'Básico',
-    duration: 1,
-    durationType: 'MONTHS',
-    productLimit: 100,
+    description: 'Plan básico para pequeñas ferreterías',
+    type: 'BASIC',
     price: 29,
+    billingPeriod: 'MONTHLY',
+    durationDays: 30,
+    maxProducts: 100,
+    productLimit: 100,
+    hasAdvancedReports: false,
+    hasPrioritySupport: false,
+    hasApiAccess: false,
+    hasMultiStore: false,
+    isActive: true,
+    isFeatured: false,
+    isPopular: false,
     features: [
       'Hasta 100 productos',
       'Reportes básicos',
@@ -44,12 +39,22 @@ const SAMPLE_PLANS: MembershipPlan[] = [
     ]
   },
   {
-    id: 'professional',
+    id: 2,
     name: 'Profesional',
-    duration: 1,
-    durationType: 'MONTHS',
-    productLimit: 1000,
+    description: 'Plan profesional para ferreterías medianas',
+    type: 'PROFESSIONAL',
     price: 99,
+    billingPeriod: 'MONTHLY',
+    durationDays: 30,
+    maxProducts: 1000,
+    productLimit: 1000,
+    hasAdvancedReports: true,
+    hasPrioritySupport: true,
+    hasApiAccess: true,
+    hasMultiStore: true,
+    isActive: true,
+    isFeatured: true,
+    isPopular: true,
     features: [
       'Hasta 1,000 productos',
       'Reportes avanzados',
@@ -58,16 +63,25 @@ const SAMPLE_PLANS: MembershipPlan[] = [
       '5 usuarios adicionales',
       'Integración con APIs',
       'Backup automático'
-    ],
-    isPopular: true
+    ]
   },
   {
-    id: 'enterprise',
+    id: 3,
     name: 'Empresarial',
-    duration: 1,
-    durationType: 'MONTHS',
-    productLimit: null,
+    description: 'Plan empresarial sin límites para grandes ferreterías',
+    type: 'ENTERPRISE',
     price: 199,
+    billingPeriod: 'MONTHLY',
+    durationDays: 30,
+    maxProducts: undefined,
+    productLimit: undefined,
+    hasAdvancedReports: true,
+    hasPrioritySupport: true,
+    hasApiAccess: true,
+    hasMultiStore: true,
+    isActive: true,
+    isFeatured: false,
+    isPopular: false,
     features: [
       'Productos ilimitados',
       'Reportes personalizados',
@@ -167,7 +181,7 @@ export const MembershipPromotion: React.FC<MembershipPromotionProps> = ({
           </div>
 
           <ul className="list-unstyled flex-grow-1">
-            {plan.features.map((feature, index) => (
+            {plan.features?.map((feature, index) => (
               <li key={index} className="d-flex align-items-center mb-2">
                 <Check size={16} className="text-success me-2 flex-shrink-0" />
                 <span className="small">{feature}</span>
@@ -178,7 +192,7 @@ export const MembershipPromotion: React.FC<MembershipPromotionProps> = ({
           <Button
             variant={plan.isPopular ? 'primary' : 'outline-primary'}
             className="mt-3"
-            onClick={() => handleUpgrade(plan.id)}
+            onClick={() => handleUpgrade(plan.id.toString())}
           >
             {isDemoUser ? 'Comenzar Ahora' : 'Cambiar Plan'}
             <ArrowRight size={16} className="ms-1" />

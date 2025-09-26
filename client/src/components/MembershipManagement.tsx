@@ -5,22 +5,12 @@ import { format } from 'date-fns';
 import { toast } from 'react-hot-toast';
 import membershipService from '../services/membershipService';
 import apiService from '../services/api-admin';
-import type { MembershipPlan, Membership } from '../services/membershipService';
 import type { User as ApiUser } from '../types/api';
-
-interface User {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  role: string;
-  entity?: {
-    id: string;
-    name: string;
-  };
-  memberships?: Membership[];
-  currentMembership?: Membership;
-}
+import type { 
+  MembershipPlan, 
+  Membership, 
+  User
+} from '../types/membership';
 
 const MembershipManagement: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -226,6 +216,7 @@ const MembershipManagement: React.FC = () => {
     const colors: Record<string, string> = {
       DEMO: 'warning',
       BASIC: 'info',
+      PREMIUM: 'warning',
       PROFESSIONAL: 'success',
       ENTERPRISE: 'primary'
     };
