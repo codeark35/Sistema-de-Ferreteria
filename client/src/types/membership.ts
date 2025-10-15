@@ -58,8 +58,9 @@ export interface Membership {
 
 export interface UserMembership {
   name: string;
-  expiresAt: string;
+  expiresAt: string | null;
   productLimit: number | null;
+  userLimit?: number | null;
   status: string;
   daysRemaining: number;
 }

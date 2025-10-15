@@ -51,6 +51,7 @@ export class MembershipsService {
       name: userMembership.plan.name,
       expiresAt: userMembership.expirationDate?.toISOString() || null,
       productLimit: userMembership.plan.maxProducts,
+      userLimit: userMembership.plan.maxUsers,
       status: userMembership.status,
       daysRemaining: daysRemaining
     };

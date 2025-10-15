@@ -86,9 +86,18 @@ export class RateLimitGuard implements CanActivate {
       return true;
     }
 
+    // Los managers tienen límites más altos
+    const isManager = user?.role === 'manager';
+
+    // Solo aplicar rate limiting a operaciones de escritura
+    const method = request.method?.toUpperCase();
+    if (method === 'GET' || method === 'HEAD' || method === 'OPTIONS') {
+      return true; // Permitir operaciones de lectura sin límite
+    }
+
     const key = this.generateKey(request);
     const path = request.path || request.url || '/';
-    const config = this.getConfigForPath(path);
+    const config = this.getConfigForPath(path, isManager);
     
     const record = this.store.get(key) || {
       count: 0,
@@ -160,16 +169,30 @@ export class RateLimitGuard implements CanActivate {
   /**
    * Obtiene la configuración para un path específico
    */
-  private getConfigForPath(path: string): RateLimitConfig {
+  private getConfigForPath(path: string, isManager: boolean = false): RateLimitConfig {
     // Buscar configuración específica
     for (const [configPath, config] of this.configs) {
       if (configPath !== 'default' && path.startsWith(configPath)) {
+        // Si es manager, aumentar los límites
+        if (isManager) {
+          return {
+            ...config,
+            maxRequests: Math.min(config.maxRequests * 3, 100), // Triple límite para managers, máximo 100
+          };
+        }
         return config;
       }
     }
     
     // Retornar configuración por defecto
-    return this.configs.get('default')!;
+    const defaultConfig = this.configs.get('default')!;
+    if (isManager) {
+      return {
+        ...defaultConfig,
+        maxRequests: Math.min(defaultConfig.maxRequests * 2, 200), // Doble límite para managers
+      };
+    }
+    return defaultConfig;
   }
 
   /**

@@ -247,4 +247,20 @@ export class MembershipAdminController {
   async getAuditLog(@Query() query: MembershipQueryDto) {
     return this.membershipAdminService.getAuditLog(query);
   }
+
+  // ============= UTILIDADES DE LIMPIEZA =============
+
+  @Post('cleanup-duplicates')
+  @ApiOperation({ summary: 'Limpiar membresías duplicadas del sistema' })
+  @ApiResponse({ status: 200, description: 'Limpieza completada' })
+  async cleanupDuplicateMemberships() {
+    return this.membershipAdminService.cleanupAllDuplicateMemberships();
+  }
+
+  @Post('users/:userId/cleanup')
+  @ApiOperation({ summary: 'Limpiar membresías duplicadas de un usuario específico' })
+  @ApiResponse({ status: 200, description: 'Limpieza completada para el usuario' })
+  async cleanupUserMemberships(@Param('userId') userId: string) {
+    return this.membershipAdminService.cleanupUserMemberships(userId);
+  }
 }

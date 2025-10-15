@@ -124,6 +124,7 @@ const MembershipAdminPanel: React.FC = () => {
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [activeTab, setActiveTab] = useState('overview');
+  const [showOnlyActive, setShowOnlyActive] = useState(true); // Mostrar solo membresías activas por defecto
   
   // Modal states
   const [planModalVisible, setPlanModalVisible] = useState(false);
@@ -227,6 +228,30 @@ const MembershipAdminPanel: React.FC = () => {
     } catch (error) {
       console.error('Error loading memberships:', error);
     }
+  };
+
+  // Función para filtrar membresías
+  const getFilteredMemberships = () => {
+    if (!showOnlyActive) {
+      return memberships;
+    }
+
+    // Cuando showOnlyActive es true, mostrar solo las membresías activas
+    // y además, si hay múltiples activas para el mismo usuario, mostrar solo la más reciente
+    const activeMemberships = memberships.filter(m => m.status === 'ACTIVE');
+    
+    // Agrupar por usuario y mantener solo la más reciente por usuario
+    const userMemberships = new Map();
+    activeMemberships.forEach(membership => {
+      const userId = membership.user.id;
+      const existing = userMemberships.get(userId);
+      
+      if (!existing || new Date(membership.startDate) > new Date(existing.startDate)) {
+        userMemberships.set(userId, membership);
+      }
+    });
+
+    return Array.from(userMemberships.values());
   };
 
   const loadAnalytics = async () => {
@@ -606,11 +631,17 @@ const MembershipAdminPanel: React.FC = () => {
           >
             Asignar Membresía
           </Button>
+          <Switch
+            checked={showOnlyActive}
+            onChange={setShowOnlyActive}
+            checkedChildren="Solo Activas"
+            unCheckedChildren="Todas"
+          />
         </Space>
       </div>
       <Table
         columns={membershipColumns}
-        dataSource={memberships}
+        dataSource={getFilteredMemberships()}
         rowKey="id"
         loading={loading}
         pagination={{ pageSize: 10 }}

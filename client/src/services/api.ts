@@ -505,6 +505,25 @@ class ApiService {
   async getAvailableRoles(): Promise<string[]> {
     return this.request<string[]>('get', '/users/roles');
   }
+
+  // Métodos de membresía
+  async getCurrentMembership(): Promise<{
+    name: string;
+    expiresAt: string | null;
+    productLimit: number | null;
+    userLimit: number | null;
+    status: string;
+    daysRemaining: number | null;
+  } | null> {
+    return this.request<{
+      name: string;
+      expiresAt: string | null;
+      productLimit: number | null;
+      userLimit: number | null;
+      status: string;
+      daysRemaining: number | null;
+    } | null>('get', '/memberships/current');
+  }
 }
 
 export default new ApiService();

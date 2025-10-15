@@ -69,10 +69,29 @@ const Dashboard: React.FC = () => {
   // Determinar si el usuario es manager (solo puede ver su entidad)
   const isManager = user?.role === 'manager';
   const isAdmin = user?.role === 'admin';
+  const hasAccessToDashboard = isAdmin || isManager;
 
   const loadDashboardData = useCallback(async () => {
     try {
       setIsLoading(true);
+      
+      // Debug logging for managers
+      if (isManager) {
+        console.log('🔍 Loading dashboard for manager:', {
+          userId: user?.id,
+          role: user?.role,
+          isManager,
+          isAdmin,
+          hasAccess: hasAccessToDashboard,
+          membershipInfo: {
+            currentMembership: membershipStatus.currentMembership,
+            shouldShowPromotion: membershipStatus.shouldShowPromotion,
+            isDemo: membershipStatus.isDemo,
+            isExpiringSoon: membershipStatus.isExpiringSoon,
+            daysRemaining: membershipStatus.daysRemaining
+          }
+        });
+      }
       
       if (isAdmin) {
         // Cargar métricas específicas para administrador
@@ -130,6 +149,8 @@ const Dashboard: React.FC = () => {
         setRecentSales((salesResponse.items || []) as RecentSale[]);
       } else {
         // Cargar estadísticas básicas para managers
+        console.log('📊 Loading manager dashboard data...');
+        
         const [
           productsResponse,
           lowStockResponse,
@@ -138,13 +159,40 @@ const Dashboard: React.FC = () => {
           salesResponse,
           inventoryValueResponse
         ] = await Promise.all([
-          apiService.getProducts({ limit: 1 }),
-          apiService.getLowStockProducts(),
-          apiService.getCustomers({ limit: 1 }),
-          apiService.getSuppliers({ limit: 1 }),
-          apiService.getSales({ limit: 10 }),
-          apiService.getInventoryValue()
+          apiService.getProducts({ limit: 1 }).catch(err => {
+            console.error('❌ Products API failed for manager:', err);
+            return { meta: { total: 0 }, items: [] };
+          }),
+          apiService.getLowStockProducts().catch(err => {
+            console.error('❌ Low Stock API failed for manager:', err);
+            return [];
+          }),
+          apiService.getCustomers({ limit: 1 }).catch(err => {
+            console.error('❌ Customers API failed for manager:', err);
+            return { meta: { totalItems: 0 }, items: [] };
+          }),
+          apiService.getSuppliers({ limit: 1 }).catch(err => {
+            console.error('❌ Suppliers API failed for manager:', err);
+            return { meta: { totalItems: 0 }, items: [] };
+          }),
+          apiService.getSales({ limit: 10 }).catch(err => {
+            console.error('❌ Sales API failed for manager:', err);
+            return { items: [] };
+          }),
+          apiService.getInventoryValue().catch(err => {
+            console.error('❌ Inventory Value API failed for manager:', err);
+            return { totalValue: 0 };
+          })
         ]);
+        
+        console.log('✅ Manager API responses received:', {
+          products: productsResponse.meta?.total || 0,
+          lowStock: lowStockResponse.length || 0,
+          customers: customersResponse.meta?.totalItems || 0,
+          suppliers: suppliersResponse.meta?.totalItems || 0,
+          sales: salesResponse.items?.length || 0,
+          inventoryValue: inventoryValueResponse.totalValue || 0
+        });
 
         // Calcular ventas del día y mes
         const today = new Date();
@@ -154,12 +202,18 @@ const Dashboard: React.FC = () => {
         const todaySalesResponse = await apiService.getSalesReport(
           startOfDay.toISOString(),
           today.toISOString()
-        );
+        ).catch(err => {
+          console.error('❌ Today Sales Report failed for manager:', err);
+          return { totalSales: 0 };
+        });
 
         const monthlySalesResponse = await apiService.getSalesReport(
           startOfMonth.toISOString(),
           today.toISOString()
-        );
+        ).catch(err => {
+          console.error('❌ Monthly Sales Report failed for manager:', err);
+          return { totalSales: 0 };
+        });
 
         setStats({
           totalProducts: productsResponse.meta.total,
@@ -176,11 +230,43 @@ const Dashboard: React.FC = () => {
       }
     } catch (err) {
       console.error('Error loading dashboard data:', err);
-      setError('Error al cargar los datos del dashboard');
+      
+      // En lugar de mostrar error general, cargar datos básicos por defecto
+      setStats({
+        totalProducts: 0,
+        lowStockProducts: 0,  
+        totalCustomers: 0,
+        totalSuppliers: 0,
+        dailySales: 0,
+        monthlySales: 0,
+        inventoryValue: 0,
+        systemHealth: 'good'
+      });
+      
+      setLowStockProducts([]);
+      setRecentSales([]);
+      
+      // Solo mostrar error si es un manager o admin que debería tener acceso
+      if (isManager || isAdmin) {
+        console.warn('Datos del dashboard no disponibles, mostrando valores por defecto');
+      } else {
+        setError('Error al cargar los datos del dashboard');
+      }
     } finally {
       setIsLoading(false);
     }
-  }, [isAdmin]);
+  }, [
+    isAdmin, 
+    isManager, 
+    hasAccessToDashboard, 
+    user?.id, 
+    user?.role,
+    membershipStatus.currentMembership,
+    membershipStatus.shouldShowPromotion,
+    membershipStatus.isDemo,
+    membershipStatus.isExpiringSoon,
+    membershipStatus.daysRemaining
+  ]);
 
   useEffect(() => {
     loadDashboardData();
@@ -194,6 +280,24 @@ const Dashboard: React.FC = () => {
     if (!customer) return 'Cliente general';
     return customer.businessName || `${customer.firstName || ''} ${customer.lastName || ''}`.trim();
   };
+
+  // Verificar acceso al dashboard
+  if (!hasAccessToDashboard && user) {
+    return (
+      <div className="container-fluid py-4">
+        <div className="row justify-content-center">
+          <div className="col-md-6">
+            <Alert variant="warning" className="text-center">
+              <AlertTriangle size={48} className="mb-3 text-warning" />
+              <h5>Acceso Restringido</h5>
+              <p>Solo los administradores y gerentes pueden acceder al dashboard.</p>
+              <p>Si cree que esto es un error, contacte a su administrador.</p>
+            </Alert>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
@@ -255,7 +359,7 @@ const Dashboard: React.FC = () => {
       {/* Información para managers - Solo datos de su entidad */}
       {isManager && (
         <Row className="mb-4">
-          <Col lg={12}>
+          {/* <Col lg={12}>
             <Alert variant="info" className="border-0 shadow-sm">
               <div className="d-flex align-items-center">
                 <div className="me-3">
@@ -270,7 +374,7 @@ const Dashboard: React.FC = () => {
                 </div>
               </div>
             </Alert>
-          </Col>
+          </Col> */}
         </Row>
       )}
 

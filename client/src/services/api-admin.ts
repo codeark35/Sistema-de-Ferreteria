@@ -151,6 +151,9 @@ class ApiService {
           localStorage.removeItem('authToken');
           localStorage.removeItem('user');
           window.location.href = '/login';
+        } else if (error.response?.status === 403) {
+          // No mostrar toast automático para 403, dejar que el componente maneje el error
+          console.warn('Acceso denegado:', error.response?.data?.message);
         } else if (error.response?.status >= 500) {
           toast.error('Error del servidor. Por favor intente más tarde.');
         }
@@ -177,8 +180,12 @@ class ApiService {
         return ([] as unknown) as T;
       }
       
-      const message = axiosError.response?.data?.message || 'Error de conexión';
-      toast.error(message);
+      // No mostrar toasts automáticos para errores 403, dejar que el componente los maneje
+      if (axiosError.response?.status !== 403) {
+        const message = axiosError.response?.data?.message || 'Error de conexión';
+        toast.error(message);
+      }
+      
       throw error;
     }
   }

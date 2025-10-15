@@ -1,6 +1,7 @@
 import { useState, useEffect, useContext } from 'react';
 import { AuthContext } from '../contexts/AuthContext';
 import apiService from '../services/api-admin';
+import useMembershipStatus from './useMembershipStatus';
 import { toast } from 'react-hot-toast';
 
 interface MembershipLimits {
@@ -30,6 +31,7 @@ interface LimitCheckResult {
 
 export const useMembershipLimits = () => {
   const authContext = useContext(AuthContext);
+  const { currentMembership } = useMembershipStatus();
   const [limits, setLimits] = useState<MembershipLimits>({
     products: {
       current: 0,
@@ -52,14 +54,22 @@ export const useMembershipLimits = () => {
 
   // Obtener límites basados en la membresía del usuario
   const getMembershipLimits = () => {
+    // Si tenemos información real de membresía, usarla
+    if (currentMembership) {
+      return { 
+        products: currentMembership.productLimit, 
+        users: currentMembership.userLimit || null 
+      };
+    }
+
+    // Fallback basado en el rol si no hay membresía
     const userRole = authContext?.user?.role;
     
     switch (userRole) {
       case 'admin':
         return { products: null, users: null }; // Ilimitado para admins
       case 'manager':
-        // Simulamos que los managers tienen Demo por defecto
-        return { products: 10, users: 2 };
+        return { products: 100, users: 10 }; // Límites generosos para managers
       case 'employee':
         return { products: 5, users: 1 };
       default:
@@ -93,14 +103,25 @@ export const useMembershipLimits = () => {
     try {
       setIsLoading(true);
       
-      // Obtener conteos actuales de la API
-      const [productsResponse, usersResponse] = await Promise.all([
-        apiService.getProducts({ page: 1, limit: 1 }),
-        apiService.getUsers({ page: 1, limit: 1 })
-      ]);
-
-      const productCount = productsResponse.meta?.total || 0;
-      const userCount = usersResponse.meta?.totalItems || 0;
+      const userRole = authContext?.user?.role;
+      let productCount = 0;
+      let userCount = 0;
+      
+      if (userRole === 'admin') {
+        // Admins pueden ver ambos conteos
+        const [productsResponse, usersResponse] = await Promise.all([
+          apiService.getProducts({ page: 1, limit: 1 }),
+          apiService.getUsers({ page: 1, limit: 1 })
+        ]);
+        
+        productCount = productsResponse.meta?.total || 0;
+        userCount = usersResponse.meta?.totalItems || 0;
+      } else if (userRole === 'manager' || userRole === 'employee') {
+        // Managers y empleados solo pueden ver productos
+        const productsResponse = await apiService.getProducts({ page: 1, limit: 1 });
+        productCount = productsResponse.meta?.total || 0;
+        userCount = 0; // No tienen acceso a datos de usuarios
+      }
       
       const membershipLimits = getMembershipLimits();
       
@@ -122,7 +143,12 @@ export const useMembershipLimits = () => {
 
     } catch (error) {
       console.error('Error loading membership limits:', error);
-      toast.error('Error al cargar límites de membresía');
+      
+      // Solo mostrar toast de error para usuarios que no sean admin o manager
+      const userRole = authContext?.user?.role;
+      if (userRole !== 'admin' && userRole !== 'manager') {
+        toast.error('Error al cargar límites de membresía');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -132,7 +158,7 @@ export const useMembershipLimits = () => {
     if (authContext?.user) {
       loadCurrentCounts();
     }
-  }, [authContext?.user]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [authContext?.user, currentMembership]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const checkLimit = (type: 'products' | 'users'): LimitCheckResult => {
     const limitData = limits[type];
@@ -164,12 +190,33 @@ export const useMembershipLimits = () => {
     loadCurrentCounts();
   };
 
+  const getMembershipType = () => {
+    // Si tenemos información real de membresía, usarla
+    if (currentMembership) {
+      return currentMembership.name;
+    }
+
+    // Fallback basado en el rol si no hay membresía
+    const userRole = authContext?.user?.role;
+    
+    switch (userRole) {
+      case 'admin':
+        return 'Empresarial';
+      case 'manager':
+        return 'Básico';
+      case 'employee':
+        return 'Demo';
+      default:
+        return 'Demo';
+    }
+  };
+
   return {
     limits,
     isLoading,
     checkLimit,
     refreshLimits,
-    getMembershipType: () => authContext?.user?.role || 'Demo'
+    getMembershipType
   };
 };
 

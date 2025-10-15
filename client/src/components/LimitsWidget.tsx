@@ -92,8 +92,8 @@ export const LimitsWidget: React.FC<LimitsWidgetProps> = ({
               <TrendingUp size={16} className="me-2 text-primary" />
               Uso de Membresía
             </h6>
-            <Badge bg={membershipType === 'admin' ? 'success' : 'warning'}>
-              {membershipType === 'admin' ? 'Ilimitado' : 'Demo'}
+            <Badge bg={membershipType === 'Empresarial' ? 'success' : 'warning'}>
+              {membershipType === 'Empresarial' ? 'Ilimitado' : membershipType}
             </Badge>
           </div>
         </Card.Header>

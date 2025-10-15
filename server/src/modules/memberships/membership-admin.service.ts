@@ -138,6 +138,12 @@ export class MembershipAdminService {
   // =============== ASIGNACIÓN DE MEMBRESÍAS ===============
 
   async assignMembership(assignDto: AssignMembershipDto) {
+    console.log('🎯 assignMembership llamado:', {
+      userId: assignDto.userId,
+      planId: assignDto.planId,
+      timestamp: new Date().toISOString()
+    });
+
     const [user, plan] = await Promise.all([
       this.prisma.user.findUnique({ where: { id: assignDto.userId } }),
       this.prisma.membershipPlan.findUnique({ where: { id: assignDto.planId } }),
@@ -151,23 +157,41 @@ export class MembershipAdminService {
       throw new NotFoundException('Plan de membresía no encontrado');
     }
 
-    // Verificar membresía activa existente
-    const existingMembership = await this.prisma.membership.findFirst({
+    // Verificar y cancelar todas las membresías activas o pendientes existentes
+    const existingMemberships = await this.prisma.membership.findMany({
       where: {
         userId: assignDto.userId,
-        status: MembershipStatus.ACTIVE,
+        status: {
+          in: [MembershipStatus.ACTIVE, MembershipStatus.PENDING]
+        },
       },
     });
 
-    if (existingMembership) {
-      // Cancelar membresía existente
-      await this.prisma.membership.update({
-        where: { id: existingMembership.id },
+    console.log(`🔍 Membresías existentes encontradas para ${assignDto.userId}:`, existingMemberships.length);
+
+    if (existingMemberships.length > 0) {
+      console.log('🔄 Cancelando membresías existentes:', existingMemberships.map(m => ({
+        id: m.id,
+        status: m.status,
+        planId: m.planId
+      })));
+
+      // Cancelar todas las membresías existentes que estén activas o pendientes
+      const updateResult = await this.prisma.membership.updateMany({
+        where: {
+          userId: assignDto.userId,
+          status: {
+            in: [MembershipStatus.ACTIVE, MembershipStatus.PENDING]
+          }
+        },
         data: { 
           status: MembershipStatus.CANCELLED,
           updatedAt: new Date(),
         },
       });
+
+      console.log(`✅ Actualizadas ${updateResult.count} membresías a CANCELLED`);
+      this.logger.log(`Canceladas ${existingMemberships.length} membresías previas para usuario ${assignDto.userId}`);
     }
 
     // Calcular fechas
@@ -212,6 +236,13 @@ export class MembershipAdminService {
       if (assignDto.notifyUser) {
         await this.sendMembershipNotification(membership.id, 'ASSIGNED');
       }
+
+      console.log('✅ Nueva membresía creada:', {
+        id: membership.id,
+        userId: membership.userId,
+        planId: membership.planId,
+        status: membership.status
+      });
 
       this.logger.log(`Membresía asignada: Usuario ${user.email} - Plan ${plan.name}`);
       return membership;
@@ -589,6 +620,23 @@ export class MembershipAdminService {
   }
 
   async updateUserMembership(userId: string, updateDto: any) {
+    // Si se está cambiando el plan, usar el método assignMembership que maneja la cancelación
+    if (updateDto.planId) {
+      const assignDto: AssignMembershipDto = {
+        userId,
+        planId: updateDto.planId,
+        discount: updateDto.discount,
+        adminNotes: updateDto.adminNotes,
+        autoRenew: updateDto.autoRenew,
+        customStartDate: updateDto.customStartDate,
+        customExpirationDate: updateDto.customExpirationDate,
+        notifyUser: updateDto.notifyUser
+      };
+      
+      return this.assignMembership(assignDto);
+    }
+
+    // Para cambios que no involucran cambio de plan, actualizar la membresía actual
     const activeMembership = await this.prisma.membership.findFirst({
       where: {
         userId,
@@ -603,6 +651,12 @@ export class MembershipAdminService {
     return this.prisma.membership.update({
       where: { id: activeMembership.id },
       data: { ...updateDto, updatedAt: new Date() },
+      include: {
+        user: {
+          select: { id: true, email: true, firstName: true, lastName: true }
+        },
+        plan: true,
+      },
     });
   }
 
@@ -730,5 +784,67 @@ export class MembershipAdminService {
     // Implementación simplificada de notificaciones
     this.logger.log(`Notificación ${type} para membresía ${membershipId}`);
     return { sent: true, type, membershipId };
+  }
+
+  // Método utilitario para limpiar membresías duplicadas de un usuario
+  async cleanupUserMemberships(userId: string) {
+    const activeMemberships = await this.prisma.membership.findMany({
+      where: {
+        userId,
+        status: {
+          in: [MembershipStatus.ACTIVE, MembershipStatus.PENDING]
+        }
+      },
+      orderBy: { createdAt: 'desc' }
+    });
+
+    if (activeMemberships.length > 1) {
+      // Mantener solo la más reciente, cancelar las demás
+      const [latestMembership, ...oldMemberships] = activeMemberships;
+      
+      await this.prisma.membership.updateMany({
+        where: {
+          id: {
+            in: oldMemberships.map(m => m.id)
+          }
+        },
+        data: {
+          status: MembershipStatus.CANCELLED,
+          updatedAt: new Date()
+        }
+      });
+
+      this.logger.log(`Limpieza completada: ${oldMemberships.length} membresías duplicadas canceladas para usuario ${userId}`);
+      return {
+        cleaned: oldMemberships.length,
+        activeMembeshipId: latestMembership.id
+      };
+    }
+
+    return { cleaned: 0, activeMembershipId: activeMemberships[0]?.id };
+  }
+
+  // Método para limpiar todas las membresías duplicadas del sistema
+  async cleanupAllDuplicateMemberships() {
+    const usersWithMultipleMemberships = await this.prisma.$queryRaw`
+      SELECT "userId", COUNT(*) as count
+      FROM memberships 
+      WHERE status IN ('ACTIVE', 'PENDING')
+      GROUP BY "userId"
+      HAVING COUNT(*) > 1
+    ` as { userId: string, count: bigint }[];
+
+    let totalCleaned = 0;
+    
+    for (const user of usersWithMultipleMemberships) {
+      const result = await this.cleanupUserMemberships(user.userId);
+      totalCleaned += result.cleaned;
+    }
+
+    this.logger.log(`Limpieza completa del sistema: ${totalCleaned} membresías duplicadas canceladas`);
+    return {
+      usersAffected: usersWithMultipleMemberships.length,
+      totalCleaned
+    };
   }
 }

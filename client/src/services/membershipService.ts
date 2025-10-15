@@ -316,6 +316,24 @@ class MembershipService {
     const response = await api.get('/admin/memberships/analytics/revenue', { params });
     return response.data;
   }
+
+  // Limpiar membresías duplicadas
+  async cleanupDuplicateMemberships(): Promise<{
+    usersAffected: number;
+    totalCleaned: number;
+  }> {
+    const response = await api.post('/admin/memberships/cleanup-duplicates');
+    return response.data;
+  }
+
+  // Limpiar membresías duplicadas de un usuario específico
+  async cleanupUserMemberships(userId: string): Promise<{
+    cleaned: number;
+    activeMembershipId?: number;
+  }> {
+    const response = await api.post(`/admin/memberships/users/${userId}/cleanup`);
+    return response.data;
+  }
 }
 
 // Instancia del servicio
