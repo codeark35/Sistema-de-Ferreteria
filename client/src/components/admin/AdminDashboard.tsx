@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { Layout, Menu, Breadcrumb } from 'antd';
 import {
   UserOutlined,
-  CrownOutlined,
   BarChartOutlined,
   SettingOutlined,
   ShopOutlined,
@@ -11,14 +10,13 @@ import {
   TeamOutlined,
   FileTextOutlined
 } from '@ant-design/icons';
-import MembershipAdminPanel from './MembershipAdminPanel';
 import UnderDevelopment from '../UnderDevelopment';
 
 const { Header, Content, Footer, Sider } = Layout;
 const { SubMenu } = Menu;
 
 const AdminDashboard: React.FC = () => {
-  const [selectedKey, setSelectedKey] = useState('memberships');
+  const [selectedKey, setSelectedKey] = useState('dashboard');
   const [collapsed, setCollapsed] = useState(false);
 
   const menuItems = [
@@ -26,11 +24,6 @@ const AdminDashboard: React.FC = () => {
       key: 'dashboard',
       icon: <BarChartOutlined />,
       label: 'Dashboard General',
-    },
-    {
-      key: 'memberships',
-      icon: <CrownOutlined />,
-      label: 'Membresías',
     },
     {
       key: 'users',
@@ -94,7 +87,6 @@ const AdminDashboard: React.FC = () => {
   const getBreadcrumbItems = (key: string) => {
     const breadcrumbs: { [key: string]: string[] } = {
       'dashboard': ['Administración', 'Dashboard'],
-      'memberships': ['Administración', 'Membresías'],
       'users-list': ['Administración', 'Usuarios', 'Lista'],
       'users-roles': ['Administración', 'Usuarios', 'Roles'],
       'products': ['Administración', 'Catálogo', 'Productos'],
@@ -115,8 +107,6 @@ const AdminDashboard: React.FC = () => {
 
   const renderContent = () => {
     switch (selectedKey) {
-      case 'memberships':
-        return <MembershipAdminPanel />;
       case 'dashboard':
         return (
           <div style={{ padding: '24px' }}>
@@ -176,7 +166,7 @@ const AdminDashboard: React.FC = () => {
         </div>
         <Menu
           theme="dark"
-          defaultSelectedKeys={['memberships']}
+          defaultSelectedKeys={['dashboard']}
           selectedKeys={[selectedKey]}
           mode="inline"
           onClick={({ key }) => setSelectedKey(key)}
