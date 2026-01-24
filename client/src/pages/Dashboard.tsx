@@ -20,9 +20,7 @@ import apiService from '../services/api';
 import { format } from 'date-fns';
 import { formatPrice } from '../utils/currency';
 import { useAuth } from '../contexts/AuthContext';
-import MembershipPromotion from '../components/MembershipPromotion';
-import useMembershipStatus from '../hooks/useMembershipStatus';
-import LimitsWidget from '../components/LimitsWidget';
+
 
 interface DashboardStats {
   totalProducts: number;
@@ -64,7 +62,6 @@ const Dashboard: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
   const { user } = useAuth();
-  const membershipStatus = useMembershipStatus();
   
   // Determinar si el usuario es manager (solo puede ver su entidad)
   const isManager = user?.role === 'manager';
@@ -82,14 +79,7 @@ const Dashboard: React.FC = () => {
           role: user?.role,
           isManager,
           isAdmin,
-          hasAccess: hasAccessToDashboard,
-          membershipInfo: {
-            currentMembership: membershipStatus.currentMembership,
-            shouldShowPromotion: membershipStatus.shouldShowPromotion,
-            isDemo: membershipStatus.isDemo,
-            isExpiringSoon: membershipStatus.isExpiringSoon,
-            daysRemaining: membershipStatus.daysRemaining
-          }
+          hasAccess: hasAccessToDashboard
         });
       }
       
@@ -260,12 +250,7 @@ const Dashboard: React.FC = () => {
     isManager, 
     hasAccessToDashboard, 
     user?.id, 
-    user?.role,
-    membershipStatus.currentMembership,
-    membershipStatus.shouldShowPromotion,
-    membershipStatus.isDemo,
-    membershipStatus.isExpiringSoon,
-    membershipStatus.daysRemaining
+    user?.role
   ]);
 
   useEffect(() => {
@@ -345,16 +330,7 @@ const Dashboard: React.FC = () => {
         </Row>
       </div>
 
-      {/* Promoción de Membresías - Solo para administradores */}
-      {isAdmin && membershipStatus.shouldShowPromotion && (
-        <MembershipPromotion
-          currentMembership={membershipStatus.currentMembership || undefined}
-          onUpgrade={(planId) => {
-            console.log('Upgrading to plan:', planId);
-            // Aquí se implementaría la lógica de upgrade
-          }}
-        />
-      )}
+      {/* Sistema local - Sin promociones de membresías */}
 
       {/* Información para managers - Solo datos de su entidad */}
       {isManager && (
@@ -526,9 +502,9 @@ const Dashboard: React.FC = () => {
                     <div className="stat-icon-container mb-3">
                       <Database className="stat-icon" size={28} />
                     </div>
-                    <h6 className="stat-label text-muted mb-2">Suscripciones Activas</h6>
+                    <h6 className="stat-label text-muted mb-2">Sucursales Activas</h6>
                     <h3 className="stat-value mb-0 fw-bold">
-                      {(stats.activeSubscriptions || 0).toLocaleString()}
+                      {(stats.totalEntities || 0).toLocaleString()}
                     </h3>
                   </div>
                   <div className="stat-trend">
@@ -723,34 +699,7 @@ const Dashboard: React.FC = () => {
         )}
       </Row>
 
-      {/* Widget de Límites de Membresía - Solo para managers y empleados */}
-      {!isAdmin && (
-        <Row className="mb-4">
-          <Col lg={8}>
-            <LimitsWidget />
-          </Col>
-          <Col lg={4}>
-            <Card className="border-0 shadow-sm h-100">
-              <Card.Body className="d-flex flex-column justify-content-center text-center">
-                <div className="text-muted mb-2">
-                  <i className="fas fa-crown fa-2x"></i>
-                </div>
-                <h6 className="fw-bold">¿Necesitas más capacidad?</h6>
-                <p className="small text-muted mb-3">
-                  Desbloquea todo el potencial con un plan superior
-                </p>
-                <Button 
-                  variant="outline-primary" 
-                  size="sm"
-                  onClick={() => window.location.href = '/membership/upgrade'}
-                >
-                  Ver Planes
-                </Button>
-              </Card.Body>
-            </Card>
-          </Col>
-        </Row>
-      )}
+      {/* Sistema local - Sin límites ni widgets de membresía */}
 
       {/* Información de Entidad para Managers */}
       {isManager && user?.entity && (
