@@ -37,23 +37,22 @@ model Entity {
 }
 
 model User {
-  id          String       @id @default(uuid())
-  email       String       @unique
-  username    String       @unique
-  password    String
-  firstName   String
-  lastName    String
-  role        String       @default("employee")
-  status      Status       @default(ACTIVE)
-  createdAt   DateTime     @default(now())
-  updatedAt   DateTime     @updatedAt
-  entityId    String
-  phone       String?
-  position    String?
-  memberships Membership[]
-  purchases   Purchase[]
-  sales       Sale[]
-  entity      Entity       @relation(fields: [entityId], references: [id], onDelete: Cascade)
+  id        String     @id @default(uuid())
+  email     String     @unique
+  username  String     @unique
+  password  String
+  firstName String
+  lastName  String
+  role      String     @default("employee")
+  status    Status     @default(ACTIVE)
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  entityId  String
+  phone     String?
+  position  String?
+  purchases Purchase[]
+  sales     Sale[]
+  entity    Entity     @relation(fields: [entityId], references: [id], onDelete: Cascade)
 
   @@map("users")
 }
@@ -420,57 +419,6 @@ model SystemConfig {
   @@map("system_config")
 }
 
-model MembershipPlan {
-  id                 Int                @id @default(autoincrement())
-  name               String             @unique @db.VarChar(100)
-  description        String?
-  type               MembershipPlanType @default(BASIC)
-  price              Decimal            @db.Decimal(10, 2)
-  billingPeriod      BillingPeriod      @default(MONTHLY)
-  durationDays       Int                @default(30)
-  maxUsers           Int?
-  maxProducts        Int?
-  maxMonthlySales    Int?
-  hasAdvancedReports Boolean            @default(false)
-  hasPrioritySupport Boolean            @default(false)
-  hasApiAccess       Boolean            @default(false)
-  hasMultiStore      Boolean            @default(false)
-  customFeatures     Json?
-  annualDiscount     Decimal?           @db.Decimal(5, 2)
-  isActive           Boolean            @default(true)
-  isFeatured         Boolean            @default(false)
-  color              String?            @db.VarChar(7)
-  icon               String?            @db.VarChar(50)
-  createdAt          DateTime           @default(now())
-  updatedAt          DateTime           @updatedAt
-  memberships        Membership[]
-
-  @@map("membership_plans")
-}
-
-model Membership {
-  price          Decimal          @db.Decimal(10, 2)
-  adminNotes     String?
-  autoRenew      Boolean          @default(false)
-  createdAt      DateTime         @default(now())
-  discount       Decimal?         @db.Decimal(5, 2)
-  expirationDate DateTime?
-  paymentId      String?          @db.VarChar(100)
-  planId         Int
-  startDate      DateTime         @default(now())
-  status         MembershipStatus @default(PENDING)
-  updatedAt      DateTime         @updatedAt
-  userId         String
-  id             Int              @id @default(autoincrement())
-  plan           MembershipPlan   @relation(fields: [planId], references: [id])
-  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([userId, status])
-  @@index([status, expirationDate])
-  @@index([planId])
-  @@map("memberships")
-}
-
 enum Status {
   ACTIVE
   INACTIVE
@@ -517,26 +465,4 @@ enum StockMovementType {
   TRANSFER
   RETURN
   DAMAGED
-}
-
-enum MembershipStatus {
-  ACTIVE
-  EXPIRED
-  SUSPENDED
-  PENDING
-  CANCELLED
-}
-
-enum MembershipPlanType {
-  BASIC
-  PREMIUM
-  ENTERPRISE
-  CUSTOM
-}
-
-enum BillingPeriod {
-  MONTHLY
-  QUARTERLY
-  YEARLY
-  LIFETIME
 }

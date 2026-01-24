@@ -5,7 +5,7 @@ FROM node:18-alpine
 RUN apk add --no-cache openssl netcat-openbsd
 
 # Crear directorio de trabajo
-WORKDIR /app
+WORKDIR /app/ferreteria
 
 # Copiar archivos de dependencias
 COPY package*.json ./

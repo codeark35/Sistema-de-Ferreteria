@@ -21,9 +21,6 @@ import { PurchasesModule } from './modules/purchases/purchases.module';
 import { InventoryModule } from './modules/inventory/inventory.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { PromotionsModule } from './modules/promotions/promotions.module';
-import { MembershipsModule } from './modules/memberships/memberships.module';
-import { MaintenanceController } from './modules/memberships/maintenance.controller';
-import { MembershipAdminService } from './modules/memberships/membership-admin.service';
 
 @Module({
   imports: [
@@ -47,17 +44,15 @@ import { MembershipAdminService } from './modules/memberships/membership-admin.s
     InventoryModule,
     ReportsModule,
     PromotionsModule,
-    MembershipsModule,
   ],
-  controllers: [MaintenanceController],
+  controllers: [],
   providers: [
     SecurityLoggerService,
     ValidationService,
-    MembershipAdminService,
     {
       provide: APP_INTERCEPTOR,
       useClass: SecurityInterceptor,
     },
   ],
 })
-export class AppModule {}
+export class AppModule { }

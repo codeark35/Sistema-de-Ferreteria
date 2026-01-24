@@ -1,12 +1,9 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import { Container, Row, Col, Card, Form, Button, Alert, Spinner, InputGroup} from 'react-bootstrap';
-//import { FaEye, FaEyeSlash } from "react-icons/fa";
 import { useAuth } from '../contexts/AuthContext';
 import { toast } from 'react-hot-toast';
 import apiService from '../services/api';
-import { User, ShoppingBag, ArrowRight, CheckCircle, Eye, EyeOff, Star, Crown, Settings, Zap } from 'lucide-react';
-import type { MembershipPlan } from '../types/membership';
-import { membershipService } from '../services/membershipService';
+import { User, ShoppingBag, ArrowRight, CheckCircle, Eye, EyeOff } from 'lucide-react';
 
 // Componente personalizado para campos de contraseña
 const PasswordInput: React.FC<{
@@ -68,8 +65,6 @@ const Login: React.FC = () => {
   const [error, setError] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [plans, setPlans] = useState<MembershipPlan[]>([]);
-  const [plansLoading, setPlansLoading] = useState(false);
   const { login } = useAuth();
 
   // Estados para login
@@ -89,151 +84,7 @@ const Login: React.FC = () => {
     businessName: '',
   });
 
-  // Cargar planes cuando se selecciona la tab de pricing
-  const loadPlans = useCallback(async () => {
-    if (plansLoading) return; // Evitar cargas múltiples
-    setPlansLoading(true);
-    try {
-      const response = await membershipService.getPlans();
-      setPlans(response || getDefaultPlans());
-    } catch (error) {
-      console.error('Error loading plans:', error);
-      // En caso de error, usar planes por defecto
-      setPlans(getDefaultPlans());
-    } finally {
-      setPlansLoading(false);
-    }
-  }, [plansLoading]);
 
-  useEffect(() => {
-    if (activeTab === 'pricing' && plans.length === 0) {
-      loadPlans();
-    }
-  }, [activeTab, plans.length, loadPlans]);
-
-  // Planes por defecto como fallback
-  const getDefaultPlans = (): MembershipPlan[] => [
-    {
-      id: 1,
-      name: 'Demo',
-      description: 'Plan de prueba con todas las funcionalidades por 30 días',
-      type: 'DEMO',
-      price: 0,
-      billingPeriod: 'MONTHLY',
-      durationDays: 30,
-      maxProducts: -1,
-      hasAdvancedReports: true,
-      hasPrioritySupport: true,
-      hasApiAccess: true,
-      hasMultiStore: false,
-      isActive: true,
-      isFeatured: false,
-      features: [
-        'Reportes avanzados',
-        'Soporte prioritario',
-        'Acceso API'
-      ]
-    },
-    {
-      id: 2,
-      name: 'Básico',
-      description: 'Plan básico para pequeñas ferreterías',
-      type: 'BASIC',
-      price: 9.99,
-      billingPeriod: 'MONTHLY',
-      durationDays: 30,
-      maxProducts: 500,
-      hasAdvancedReports: true,
-      hasPrioritySupport: false,
-      hasApiAccess: true,
-      hasMultiStore: false,
-      isActive: true,
-      isFeatured: false,
-      features: [
-        'Reportes avanzados',
-        'Acceso API'
-      ]
-    },
-    {
-      id: 3,
-      name: 'Profesional',
-      description: 'Plan profesional para ferreterías medianas',
-      type: 'PROFESSIONAL',
-      price: 19.99,
-      billingPeriod: 'MONTHLY',
-      durationDays: 30,
-      maxProducts: 1500,
-      hasAdvancedReports: true,
-      hasPrioritySupport: true,
-      hasApiAccess: true,
-      hasMultiStore: false,
-      isActive: true,
-      isFeatured: true, // Plan popular
-      features: [
-        'Reportes avanzados',
-        'Soporte prioritario',
-        'Acceso API'
-      ]
-    },
-    {
-      id: 4,
-      name: 'Empresarial',
-      description: 'Plan empresarial sin límites para grandes ferreterías',
-      type: 'ENTERPRISE',
-      price: 189.99,
-      billingPeriod: 'YEARLY',
-      durationDays: 365,
-      maxProducts: -1,
-      hasAdvancedReports: true,
-      hasPrioritySupport: true,
-      hasApiAccess: true,
-      hasMultiStore: true,
-      isActive: true,
-      isFeatured: false,
-      features: [
-        'Reportes avanzados',
-        'Soporte prioritario',
-        'Acceso API',
-        'Multi-tienda'
-      ]
-    }
-  ];
-
-  // Función para obtener el ícono del plan
-  const getPlanIcon = (planType: string) => {
-    switch (planType) {
-      case 'DEMO': return Star;
-      case 'BASIC': return User;
-      case 'PREMIUM': case 'PROFESSIONAL': return Crown;
-      case 'ENTERPRISE': return Settings;
-      default: return Star;
-    }
-  };
-
-  // Función para obtener el color del plan
-  const getPlanColor = (planType: string) => {
-    switch (planType) {
-      case 'DEMO': return { bg: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)', icon: 'linear-gradient(135deg, #6c757d 0%, #495057 100%)', text: 'success' };
-      case 'BASIC': return { bg: 'linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%)', icon: 'linear-gradient(135deg, #2196f3 0%, #1976d2 100%)', text: 'primary' };
-      case 'PREMIUM': case 'PROFESSIONAL': return { bg: 'linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%)', icon: 'linear-gradient(135deg, #ff9800 0%, #f57c00 100%)', text: 'warning' };
-      case 'ENTERPRISE': return { bg: 'linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%)', icon: 'linear-gradient(135deg, #9c27b0 0%, #7b1fa2 100%)', text: 'purple' };
-      default: return { bg: 'linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%)', icon: 'linear-gradient(135deg, #6c757d 0%, #495057 100%)', text: 'secondary' };
-    }
-  };
-
-  // Función para formatear el precio
-  const formatPrice = (price: number, billingPeriod: string) => {
-    if (price === 0) return 'Gratis';
-    
-    let formattedPrice = `$${price.toFixed(2)}`;
-    
-    // Para el plan empresarial que es anual, mostrar "por año"
-    if (billingPeriod === 'YEARLY') {
-      return `${formattedPrice} / año`;
-    }
-    
-    return `${formattedPrice} / mes`;
-  };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -288,7 +139,7 @@ const Login: React.FC = () => {
       localStorage.setItem('authToken', result.access_token);
       localStorage.setItem('user', JSON.stringify(result.user));
       
-      toast.success('¡Cuenta creada exitosamente! Membresía Demo activada.');
+      toast.success('¡Cuenta creada exitosamente!');
       window.location.href = '/dashboard';
     } catch (err) {
       let message = 'Error al crear la cuenta';
@@ -342,13 +193,6 @@ const Login: React.FC = () => {
                     >
                       <CheckCircle size={16} className="me-1" />
                       Registrarse
-                    </button>
-                    <button 
-                      className={`flex-1 btn ${activeTab === 'pricing' ? 'btn-primary' : 'btn-light'} rounded-pill border-0`}
-                      onClick={() => setActiveTab('pricing')}
-                    >
-                      <CheckCircle size={16} className="me-1" />
-                      Planes y Precios
                     </button>
                   </div>
 
@@ -531,11 +375,11 @@ const Login: React.FC = () => {
                         <div className="d-flex align-items-center">
                           <CheckCircle size={20} className="text-success me-2" />
                           <div>
-                            <small className="fw-semibold text-success">🎉 ¡Membresía Demo Gratis!</small>
+                            <small className="fw-semibold text-success">🎉 ¡Sistema Local Completo!</small>
                             <div className="text-muted small">
-                              • 30 días de prueba gratuita<br />
                               • Sin límite de productos<br />
-                              • Funciones avanzadas de venta e inventario
+                              • Sin límite de usuarios<br />
+                              • Funciones completas de venta e inventario
                             </div>
                           </div>
                         </div>
@@ -572,163 +416,7 @@ const Login: React.FC = () => {
                       </div>
                     </Form>
                   )}
-                  {/* Sección de Planes y Precios */}
-                  {activeTab === 'pricing' && (
-                    <div>
-                      <div className="text-center mb-4">
-                        <h4 className="fw-bold mb-2">Elige el Plan Perfecto</h4>
-                        <p className="text-muted">Encuentra el plan que mejor se adapte al tamaño de tu ferretería</p>
-                      </div>
-
-                      {/* Planes de Membresía Dinámicos */}
-                      <div className="row g-3">
-                        {plansLoading ? (
-                          <div className="col-12 text-center">
-                            <Spinner animation="border" variant="primary" />
-                            <p className="mt-2 text-muted">Cargando planes...</p>
-                          </div>
-                        ) : (
-                          plans.map((plan) => {
-                            const IconComponent = getPlanIcon(plan.type);
-                            const colors = getPlanColor(plan.type);
-                            const isDemo = plan.type === 'DEMO';
-                            const isDisabled = !plan.isActive;
-
-                            return (
-                              <div key={plan.id} className="col-xl-3 col-lg-4 col-md-6 mb-3">
-                                <div 
-                                  className="card h-100 border-0 shadow-sm position-relative"
-                                  style={{ 
-                                    borderRadius: '15px',
-                                    background: colors.bg,
-                                    opacity: isDisabled ? 0.6 : 1,
-                                    transition: 'transform 0.2s ease, box-shadow 0.2s ease',
-                                    minHeight: '350px'
-                                  }}
-                                >
-                                  {plan.isFeatured && (
-                                    <div className="position-absolute top-0 end-0 m-2">
-                                      <span 
-                                        className="badge text-white px-3 py-1"
-                                        style={{ 
-                                          background: colors.icon,
-                                          borderRadius: '15px',
-                                          fontSize: '0.7rem'
-                                        }}
-                                      >
-                                        Popular
-                                      </span>
-                                    </div>
-                                  )}
-                                  
-                                  <div className="card-body p-4">
-                                    <div className="d-flex align-items-center mb-3">
-                                      <div 
-                                        className="rounded-circle me-3 d-flex align-items-center justify-content-center"
-                                        style={{ width: '40px', height: '40px', background: colors.icon }}
-                                      >
-                                        <IconComponent size={20} className="text-white" />
-                                      </div>
-                                      <div>
-                                        <h5 className="mb-0 fw-bold">{plan.name}</h5>
-                                        <small className="text-muted">{plan.description}</small>
-                                      </div>
-                                    </div>
-                                    
-                                    <div className="mb-3">
-                                      <span className={`h3 fw-bold text-${colors.text}`}>
-                                        {formatPrice(plan.price, plan.billingPeriod)}
-                                      </span>
-                                      {plan.price > 0 && (
-                                        <span className="text-muted"> / {plan.billingPeriod === 'MONTHLY' ? 'mes' : 'periodo'}</span>
-                                      )}
-                                    </div>
-                                    
-                                    <ul className="list-unstyled mb-4">
-                                      {/* Mostrar límite de productos */}
-                                      <li className="d-flex align-items-center mb-2">
-                                        <CheckCircle size={16} className="text-success me-2" />
-                                        <small>
-                                          {plan.maxProducts === -1 
-                                            ? 'Productos ilimitados' 
-                                            : `Hasta ${plan.maxProducts} productos`}
-                                        </small>
-                                      </li>
-                                      
-                                      {/* Mostrar características del plan */}
-                                      {plan.features?.slice(0, 4).map((feature, index) => (
-                                        <li key={index} className="d-flex align-items-center mb-2">
-                                          <CheckCircle size={16} className="text-success me-2" />
-                                          <small>{feature}</small>
-                                        </li>
-                                      ))}
-                                      
-                                      {/* Característica adicional basada en duración */}
-                                      <li className="d-flex align-items-center mb-2">
-                                        <CheckCircle size={16} className="text-success me-2" />
-                                        <small>Duración: {plan.durationDays} días</small>
-                                      </li>
-                                    </ul>
-                                    
-                                    <Button 
-                                      variant={isDemo ? 'success' : `${colors.text === 'purple' ? 'outline-secondary' : colors.text}`}
-                                      size="sm" 
-                                      className="w-100 fw-semibold border-0"
-                                      style={{ borderRadius: '10px' }}
-                                      disabled={isDisabled}
-                                      onClick={() => {
-                                        if (isDemo) {
-                                          setActiveTab('register');
-                                        } else if (plan.isActive) {
-                                          toast('¡Regístrate primero para acceder a este plan!', {
-                                            icon: 'ℹ️',
-                                            duration: 3000
-                                          });
-                                          setActiveTab('register');
-                                        }
-                                      }}
-                                    >
-                                      {isDemo ? 'Comenzar Gratis' : isDisabled ? 'Próximamente' : 'Elegir Plan'}
-                                    </Button>
-                                  </div>
-                                </div>
-                              </div>
-                            );
-                          })
-                        )}
-                      </div>
-
-                      {/* Información adicional */}
-                      <div className="mt-4 p-3 bg-light rounded" style={{ borderRadius: '15px' }}>
-                        <div className="text-center">
-                          <Zap size={24} className="text-primary mb-2" />
-                          <h6 className="fw-bold mb-2">¿Por qué elegir nuestro sistema?</h6>
-                          <div className="row text-start small text-muted">
-                            <div className="col-lg-6">
-                              <ul className="list-unstyled">
-                                <li>• Fácil de usar y configurar</li>
-                                <li>• Actualizaciones automáticas</li>
-                                <li>• Backup en la nube</li>
-                              </ul>
-                            </div>
-                            <div className="col-lg-6">
-                              <ul className="list-unstyled">
-                                <li>• Soporte técnico incluido</li>
-                                <li>• Sin costos de instalación</li>
-                                <li>• Cancela cuando quieras</li>
-                              </ul>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="text-center mt-3">
-                        <small className="text-muted">
-                          ¿Tienes preguntas? <a href="#" className="text-decoration-none">Contáctanos</a>
-                        </small>
-                      </div>
-                    </div>
-                  )}
+                  {/* Sistema local - Sin planes */}
                 </div>
                 </Card.Body>
               </Card>

@@ -1,3 +1,5 @@
+name: ferreteria
+
 services:
   # Base de datos PostgreSQL
   postgres:
@@ -10,7 +12,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data 
+      - ferreteria_postgres_data:/var/lib/postgresql/data 
     networks:
       - ferreteria_network
     healthcheck:
@@ -38,8 +40,10 @@ services:
     restart: unless-stopped
 
 volumes:
-  postgres_data:
+  ferreteria_postgres_data:
+    name: ferreteria_postgres_data
 
 networks:
   ferreteria_network:
+    name: ferreteria_network
     driver: bridge

@@ -1,4 +1,4 @@
-import { PrismaClient, MembershipPlanType, BillingPeriod } from '@prisma/client';
+import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcryptjs';
 
 const prisma = new PrismaClient();
@@ -20,7 +20,7 @@ async function main() {
 
   // Crear usuario administrador
   const hashedPassword = await bcrypt.hash('admin123', 10);
-  
+
   const adminUser = await prisma.user.upsert({
     where: { email: 'admin@ferreteria.com' },
     update: {
@@ -359,128 +359,6 @@ async function main() {
   }
 
   console.log('✅ Productos de ejemplo creados');
-
-  // Crear planes de membresía
-  const membershipPlans = [
-    {
-      name: 'Demo',
-      description: 'Plan de prueba con todas las funcionalidades por 30 días',
-      type: MembershipPlanType.ENTERPRISE,
-      price: 0.00,
-      billingPeriod: BillingPeriod.MONTHLY,
-      durationDays: 30,
-      maxProducts: null, // Sin límite como el empresarial
-      maxMonthlySales: null, // Sin límite como el empresarial
-      hasAdvancedReports: true,
-      hasPrioritySupport: true,
-      hasApiAccess: true,
-      hasMultiStore: true,
-      customFeatures: {
-        products: 'unlimited',
-        sales: true,
-        inventory: true,
-        reports: true,
-        analytics: true,
-        support: '24/7',
-        api: true,
-        multiStore: true
-      },
-      color: '#6B7280',
-      icon: 'demo'
-    },
-    {
-      name: 'Básico',
-      description: 'Plan básico para pequeñas ferreterías',
-      type: MembershipPlanType.BASIC,
-      price: 79.99,
-      billingPeriod: BillingPeriod.MONTHLY,
-      durationDays: 30,
-      maxProducts: 500,
-      maxMonthlySales: 1500,
-      hasAdvancedReports: true,
-      hasPrioritySupport: false,
-      hasApiAccess: false,
-      hasMultiStore: false,
-      customFeatures: {
-        products: 500,
-        sales: true,
-        inventory: true,
-        reports: true,
-        support: 'email'
-      },
-      annualDiscount: 15.00,
-      color: '#3B82F6',
-      icon: 'basic'
-    },
-    {
-      name: 'Profesional',
-      description: 'Plan profesional para ferreterías medianas',
-      type: MembershipPlanType.PREMIUM,
-      price: 109.99,
-      billingPeriod: BillingPeriod.MONTHLY,
-      durationDays: 30,
-      maxProducts: 1500,
-      maxMonthlySales: 3000,
-      hasAdvancedReports: true,
-      hasPrioritySupport: true,
-      hasApiAccess: true,
-      hasMultiStore: false,
-      customFeatures: {
-        products: 500,
-        sales: true,
-        inventory: true,
-        reports: true,
-        analytics: true,
-        support: 'priority'
-      },
-      annualDiscount: 20.00,
-      isFeatured: true,
-      color: '#10B981',
-      icon: 'professional'
-    },
-    {
-      name: 'Empresarial',
-      description: 'Plan empresarial sin límites para grandes ferreterías',
-      type: MembershipPlanType.ENTERPRISE,
-      price: 149.99,
-      billingPeriod: BillingPeriod.MONTHLY,
-      durationDays: 30,
-      maxProducts: null, // Sin límite
-      maxMonthlySales: null, // Sin límite
-      hasAdvancedReports: true,
-      hasPrioritySupport: true,
-      hasApiAccess: true,
-      hasMultiStore: true,
-      customFeatures: {
-        products: 'unlimited',
-        sales: true,
-        inventory: true,
-        reports: true,
-        analytics: true,
-        multiLocation: true,
-        support: 'phone'
-      },
-      annualDiscount: 25.00,
-      color: '#8B5CF6',
-      icon: 'enterprise'
-    }
-  ];
-
-  console.log('🔑 Creando planes de membresía...');
-  for (const plan of membershipPlans) {
-    try {
-      await prisma.membershipPlan.upsert({
-        where: { name: plan.name },
-        update: {},
-        create: plan,
-      });
-      console.log(`✅ Plan de membresía "${plan.name}" creado`);
-    } catch (error) {
-      console.error(`Error creando plan ${plan.name}:`, error);
-    }
-  }
-
-  console.log('✅ Planes de membresía creados');
 
   console.log('🎉 Seeding completado exitosamente!');
 }

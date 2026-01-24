@@ -10,7 +10,7 @@ export class AuthService {
   constructor(
     private prisma: PrismaService,
     private jwtService: JwtService,
-  ) {}
+  ) { }
 
   async login(loginDto: LoginDto) {
     const { email, password } = loginDto;
@@ -91,7 +91,7 @@ export class AuthService {
         username,
         password: hashedPassword,
         phone,
-        role: 'manager', // El usuario registrado es gerente con membresía demo
+        role: 'manager', // El usuario registrado es gerente de su sucursal
         status: 'ACTIVE',
         entityId: entity.id,
       },
@@ -99,29 +99,6 @@ export class AuthService {
         entity: true,
       },
     });
-
-    // Obtener el plan demo
-    const demoPlan = await this.prisma.membershipPlan.findUnique({
-      where: { name: 'Demo' },
-    });
-
-    if (demoPlan) {
-      // Crear membresía demo para el usuario
-      const startDate = new Date();
-      const expireDate = new Date();
-      expireDate.setDate(startDate.getDate() + demoPlan.durationDays);
-
-      await this.prisma.membership.create({
-        data: {
-          userId: user.id,
-          planId: demoPlan.id,
-          status: 'ACTIVE',
-          startDate: startDate,
-          expirationDate: expireDate,
-          price: 0,
-        },
-      });
-    }
 
     // Generar token JWT
     const payload = {

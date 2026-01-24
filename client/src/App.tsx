@@ -23,8 +23,6 @@ import SupplierEdit from './pages/SupplierEdit';
 import Reports from './pages/Reports';
 import CategoriesManagement from './pages/CategoriesManagement';
 import BrandsManagement from './pages/BrandsManagement';
-import MembershipUpgrade from './pages/MembershipUpgrade';
-import MembershipsPage from './pages/MembershipsPage';
 import AdminDashboard from './components/admin/AdminDashboard';
 
 // Componente para rutas protegidas
@@ -158,20 +156,8 @@ function App() {
                 } 
               />
               <Route 
-                path="admin/memberships" 
-                element={
-                  <AdminRoute>
-                    <MembershipsPage />
-                  </AdminRoute>
-                } 
-              />
-              <Route 
                 path="settings" 
                 element={<Settings />} 
-              />
-              <Route 
-                path="membership/upgrade" 
-                element={<MembershipUpgrade />} 
               />
             </Route>
           </Routes>
